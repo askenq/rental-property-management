@@ -17,7 +17,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 const app = express();
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -3065,8 +3065,8 @@ app.post(
 
             const numericDeposit =
                 deposit === undefined ||
-                deposit === null ||
-                deposit === ""
+                    deposit === null ||
+                    deposit === ""
                     ? null
                     : Number(deposit);
 
@@ -3595,7 +3595,7 @@ app.put(
 
                 newDeposit =
                     deposit === null ||
-                    deposit === ""
+                        deposit === ""
                         ? null
                         : Number(deposit);
 
@@ -3631,7 +3631,7 @@ app.put(
 
                 newPaymentDay =
                     paymentDay === null ||
-                    paymentDay === ""
+                        paymentDay === ""
                         ? null
                         : Number(paymentDay);
 
