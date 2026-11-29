@@ -16,11 +16,21 @@ function getSavedUser() {
 }
 
 
-function logout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    window.location.href = "/pages/login.html";
+async function logout() {
+    const token = getToken();
+    try {
+        const response = await fetch(API_URL + "/api/auth/logout", {
+            method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            signal: AbortSignal.timeout(5000)
+        });
+        if (!response.ok) throw new Error("Logout failed");
+    } catch {
+        window.alert("Не удалось завершить сессию. Повторите выход.");
+        return;
+    }
+    for (const key of ["token", "authToken", "accessToken", "jwt", "user"]) localStorage.removeItem(key);
+    window.location.replace("/pages/login.html");
 }
 
 function formatMoney(value) {
@@ -51,6 +61,7 @@ function getRoleName(role) {
 
     const roles = {
 
+        ADMIN: "Администратор",
         OWNER: "Владелец",
 
         MANAGER: "Управляющий",
@@ -63,6 +74,18 @@ function getRoleName(role) {
 
 }
 
+
+function propertyStatusLabel(status) {
+    const labels = { RENTED: "Сдан", AVAILABLE: "Свободен", MAINTENANCE: "На обслуживании" };
+    return labels[status] || "—";
+}
+
+function accountHome(user) {
+    if (user?.role === "ADMIN") return "/admin";
+    if (user?.role === "MANAGER" && user.company) return "/company";
+    if (user?.role === "TENANT") return "/pages/tenantDashboard.html";
+    return "/index.html";
+}
 
 function getInitials(name) {
 
@@ -150,12 +173,8 @@ async function apiRequest(
     }
 
 
-    if (
-        response.status === 401 ||
-        response.status === 403
-    ) {
-
-        logout();
+    if (response.status === 401) {
+        void logout();
 
         throw new Error(
             "Сессия закончилась. Выполните вход снова."
@@ -166,10 +185,13 @@ async function apiRequest(
 
     if (!response.ok) {
 
-        throw new Error(
+        const error = new Error(
             data?.message ||
             "Ошибка сервера"
         );
+        error.status = response.status;
+        error.outcome = data?.outcome;
+        throw error;
 
     }
 
@@ -247,6 +269,33 @@ async function deleteProperty(
 
 }
 
+document.addEventListener("DOMContentLoaded", () => {
+    const sidebar = document.querySelector(".sidebar");
+    const user = getSavedUser();
+    if (!sidebar || !user || sidebar.hasAttribute("data-workspace")) return;
+
+    const nav = sidebar.querySelector(".sidebar-nav");
+    if (!nav) return;
+    const company = user.role === "MANAGER" && user.company;
+    if (company || user.role === "ADMIN") {
+        const home = accountHome(user);
+        sidebar.querySelectorAll('a[href$="index.html"]').forEach(link => {
+            link.href = home;
+            if (nav.contains(link)) link.lastElementChild.textContent = company ? "Кабинет компании" : "Кабинет администратора";
+        });
+        if (company) sidebar.querySelector('a[href$="messages.html"]')?.remove();
+    }
+    if (user.role !== "ADMIN" && !nav.querySelector('a[href*="access.html"]')) {
+        const link = document.createElement("a");
+        link.href = "/pages/access.html";
+        link.className = "nav-item";
+        link.setAttribute("aria-label", "Доступ");
+        link.title = "Доступ";
+        link.innerHTML = '<span class="nav-icon" aria-hidden="true">◇</span><span>Доступ</span>';
+        nav.append(link);
+    }
+});
+
 document.addEventListener(
     "DOMContentLoaded",
     () => {
@@ -276,72 +325,16 @@ document.addEventListener(
 );
 
 document.addEventListener("DOMContentLoaded", () => {
-    const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
-
-    const pageAliases = {
-        "/": "/index.html",
-        "/index.html": "/index.html",
-        "/pages/properties.html": "/pages/properties.html",
-        "/pages/tenants.html": "/pages/tenants.html",
-        "/pages/contracts.html": "/pages/contracts.html",
-        "/pages/payments.html": "/pages/payments.html",
-        "/pages/requests.html": "/pages/requests.html",
-        "/pages/messages.html": "/pages/messages.html",
-        "/pages/analytics.html": "/pages/analytics.html"
-    };
-
-    const currentPage = pageAliases[currentPath] || currentPath;
-
-    document.querySelectorAll(
-        ".sidebar a[href], .sidebar-nav a[href], .sidebar-bottom a[href]"
-    ).forEach(link => {
+    const path = window.location.pathname.replace(/\/+$/, "") || "/";
+    const currentPage = path === "/" ? "/index.html"
+        : /^\/company\/properties\//i.test(path) ? "/pages/properties.html" : path;
+    document.querySelectorAll(".sidebar nav a[href], .sidebar-bottom a[href]").forEach(link => {
         const href = link.getAttribute("href");
-
-        if (!href || href.startsWith("#") || href.startsWith("javascript:")) {
-            return;
-        }
-
-        let linkPath;
-
-        try {
-            linkPath = new URL(href, window.location.origin).pathname;
-        } catch {
-            return;
-        }
-
-        linkPath = linkPath.replace(/\/+$/, "") || "/";
-
-        if (linkPath === "/") {
-            linkPath = "/index.html";
-        }
-
-        const isActive = linkPath === currentPage;
-
-        link.classList.toggle("active", isActive);
-
-        if (isActive) {
-            link.setAttribute("aria-current", "page");
-        } else {
-            link.removeAttribute("aria-current");
-        }
-    });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-    const currentPath = window.location.pathname.replace(/\/+$/, "");
-
-    document.querySelectorAll(".sidebar a.nav-item, .sidebar-nav a.nav-link").forEach(link => {
-        const url = new URL(link.href, window.location.origin);
-        const linkPath = url.pathname.replace(/\/+$/, "");
-
-        const isActive = linkPath === currentPath;
-
-        link.classList.toggle("active", isActive);
-
-        if (isActive) {
-            link.setAttribute("aria-current", "page");
-        } else {
-            link.removeAttribute("aria-current");
-        }
+        if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
+        const linkPath = new URL(link.href).pathname.replace(/\/+$/, "") || "/index.html";
+        const active = linkPath === currentPage;
+        link.classList.toggle("active", active);
+        if (active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
     });
 });

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Кабинет администратора — Rental Manager</title>
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/sidebar.css">
+    <link rel="stylesheet" href="/css/ui.css">
+    <link rel="stylesheet" href="/css/workspaces.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body>
+<a class="workspace-skip" href="#workspace">К содержимому</a>
+<div class="app">
+    <aside class="sidebar" data-workspace="admin"></aside>
+    <main id="workspace" class="main-content workspace-main" tabindex="-1">
+        <div class="workspace-flow">
+            <header class="workspace-heading" data-enter>
+                <div>
+                    <h1>Кабинет администратора</h1>
+                    <p>Пользователи, роли и управляющие компании Rental Manager</p>
+                </div>
+            </header>
+
+            <p class="workspace-notice" id="adminStatus" role="status">Загрузка данных…</p>
+            <button class="secondary-button" type="button" id="reloadAdmin" hidden>Повторить загрузку</button>
+
+            <section class="workspace-panel" id="usersSection" aria-labelledby="usersHeading" hidden>
+                <header>
+                    <h2 id="usersHeading">Пользователи</h2>
+                    <label class="workspace-field">Поиск по имени или почте
+                        <input type="search" id="userSearch">
+                    </label>
+                </header>
+                <div class="workspace-scroll">
+                    <table class="workspace-table" aria-labelledby="usersHeading" id="usersTable">
+                        <thead><tr><th scope="col">Пользователь</th><th scope="col">Роль</th><th scope="col">Компания</th><th scope="col">Действия</th></tr></thead>
+                        <tbody id="userRows"></tbody>
+                    </table>
+                </div>
+                <p class="workspace-muted" id="noUsers" hidden>Пользователи не найдены.</p>
+            </section>
+
+            <section class="workspace-panel" id="companiesSection" aria-labelledby="companiesHeading" hidden>
+                <header>
+                    <h2 id="companiesHeading">Управляющие компании</h2>
+                    <button class="primary-button" type="button" id="newCompany">Добавить компанию</button>
+                </header>
+                <div class="workspace-scroll">
+                    <table class="workspace-table" aria-labelledby="companiesHeading" id="companiesTable">
+                        <thead><tr><th scope="col">Компания</th><th scope="col">Сотрудники</th><th scope="col">Действия</th></tr></thead>
+                        <tbody id="companyRows"></tbody>
+                    </table>
+                </div>
+                <p class="workspace-muted" id="noCompanies" hidden>Управляющих компаний пока нет.</p>
+            </section>
+
+            <dialog class="workspace-dialog" id="userDialog" aria-labelledby="userDialogTitle">
+                <form id="userForm">
+                    <h2 id="userDialogTitle">Редактирование пользователя</h2>
+                    <p class="workspace-muted" id="userEmail"></p>
+                    <label class="workspace-field">Имя
+                        <input id="userName" name="name" required maxlength="120" autocomplete="off">
+                    </label>
+                    <label class="workspace-field">Роль
+                        <select id="userRole" name="role">
+                            <option value="OWNER">Владелец</option>
+                            <option value="MANAGER">Управляющий</option>
+                            <option value="TENANT">Арендатор</option>
+                            <option value="ADMIN">Администратор</option>
+                        </select>
+                    </label>
+                    <label class="workspace-field" id="userCompanyField">Управляющая компания
+                        <select id="userCompany" name="company"></select>
+                    </label>
+                    <p class="workspace-notice" id="userError" role="alert" data-kind="error"></p>
+                    <div class="workspace-actions">
+                        <button class="primary-button" type="submit">Сохранить</button>
+                        <button class="secondary-button" type="button" data-cancel>Отмена</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog class="workspace-dialog" id="companyDialog" aria-labelledby="companyDialogTitle">
+                <form id="companyForm">
+                    <h2 id="companyDialogTitle">Управляющая компания</h2>
+                    <label class="workspace-field">Название
+                        <input id="companyName" name="name" required maxlength="120" autocomplete="off">
+                    </label>
+                    <p class="workspace-notice" id="companyError" role="alert" data-kind="error"></p>
+                    <div class="workspace-actions">
+                        <button class="primary-button" type="submit">Сохранить</button>
+                        <button class="secondary-button" type="button" data-cancel>Отмена</button>
+                    </div>
+                </form>
+            </dialog>
+        </div>
+    </main>
+</div>
+<script src="/js/workspace-shell.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

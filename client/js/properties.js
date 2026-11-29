@@ -626,7 +626,11 @@ function createPropertyCard(
         imageClass = "image-ochre";
     }
 
-    const image = `<img class="property-photo" src="${photoUrl}" alt="${escapeHtml(property.name)}" loading="lazy" onerror="this.style.display='none'">`;
+    const image = `<img class="property-photo" src="${photoUrl}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+    const propertyName = escapeHtml(property.name);
+    const propertyTitle = getSavedUser()?.company
+        ? `<a class="property-detail-link" href="/company/properties/${property.id}">${propertyName}</a>`
+        : propertyName;
 
     article.innerHTML = `
 
@@ -656,9 +660,7 @@ function createPropertyCard(
                 <div>
 
                     <h2>
-                        ${escapeHtml(
-                            property.name
-                        )}
+                        ${propertyTitle}
                     </h2>
 
                     <p>

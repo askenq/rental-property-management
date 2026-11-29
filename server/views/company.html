@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Кабинет управляющей компании — Rental Manager</title>
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/sidebar.css">
+    <link rel="stylesheet" href="/css/ui.css">
+    <link rel="stylesheet" href="/css/workspaces.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body>
+<a class="workspace-skip" href="#workspace">К содержимому</a>
+<div class="app">
+    <aside class="sidebar" data-workspace="company"></aside>
+    <main id="workspace" class="main-content workspace-main" tabindex="-1">
+        <div class="workspace-flow">
+            <header class="workspace-heading" data-enter>
+                <div>
+                    <h1>Кабинет управляющей компании</h1>
+                    <p id="companyTitle"></p>
+                </div>
+                <a class="primary-button workspace-link" href="/pages/properties.html">Перейти к объектам</a>
+            </header>
+
+            <p class="workspace-notice" id="companyStatus" role="status">Загрузка данных…</p>
+            <button class="secondary-button" type="button" id="reloadCompany" hidden>Повторить загрузку</button>
+
+            <div class="workspace-flow" id="companyContent" hidden>
+                <nav class="workspace-metrics" aria-label="Разделы компании">
+                    <a class="workspace-panel workspace-metric" href="/pages/properties.html"><span>Объекты</span><strong data-count="properties">—</strong><small class="workspace-muted">Всего в управлении</small></a>
+                    <a class="workspace-panel workspace-metric" href="/pages/contracts.html"><span>Договоры</span><strong data-count="contracts">—</strong><small class="workspace-muted">Активные</small></a>
+                    <a class="workspace-panel workspace-metric" href="/pages/requests.html"><span>Заявки</span><strong data-count="requests">—</strong><small class="workspace-muted">Открытые</small></a>
+                    <a class="workspace-panel workspace-metric" href="/pages/payments.html"><span>Платежи</span><strong data-count="payments">—</strong><small class="workspace-muted">Ожидают оплаты</small></a>
+                </nav>
+
+                <section class="workspace-panel" aria-labelledby="portfolioHeading">
+                    <header>
+                        <h2 id="portfolioHeading">Последние добавленные объекты</h2>
+                        <a class="workspace-link" href="/pages/properties.html">Все объекты</a>
+                    </header>
+                    <div class="workspace-scroll">
+                        <table class="workspace-table" id="portfolioTable" aria-labelledby="portfolioHeading">
+                            <thead><tr><th scope="col">Объект</th><th scope="col">Статус</th><th scope="col">Дверная ручка</th></tr></thead>
+                            <tbody id="portfolioRows"></tbody>
+                        </table>
+                    </div>
+                    <p class="workspace-muted" id="emptyPortfolio" hidden>У компании пока нет объектов.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="/js/workspace-shell.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/company.js"></script>
+</body>
+</html>

@@ -86,6 +86,7 @@
                 ? (parts[0][0] + parts[1][0]).toUpperCase()
                 : String(name).slice(0, 2).toUpperCase() || "RM";
             const roles = {
+                ADMIN: "Администратор",
                 OWNER: "Владелец",
                 MANAGER: "Управляющий",
                 TENANT: "Арендатор"
@@ -117,8 +118,7 @@
 
         const sidebarBottom = document.querySelector(".sidebar-bottom");
         if (sidebarBottom && !sidebarBottom.querySelector('a[href*="settings.html"]')) {
-            const isSubPage = window.location.pathname.includes("/pages/");
-            const settingsHref = isSubPage ? "settings.html" : "pages/settings.html";
+            const settingsHref = "/pages/settings.html";
             const isSettingsActive = window.location.pathname.endsWith("settings.html");
 
             const settingsLink = document.createElement("a");

@@ -1,0 +1,10 @@
+{
+    "folders": [
+        { "name": "Rental Manager", "path": "." },
+        { "name": "ESP32 PlatformIO", "path": "firmware" }
+    ],
+    "settings": {
+        "files.exclude": { "**/.pio": true, "**/node_modules": true },
+        "files.encoding": "utf8"
+    }
+}

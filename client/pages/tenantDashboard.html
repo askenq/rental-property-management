@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../css/sidebar.css">
     <link rel="stylesheet" href="../css/tenantDashboard.css">
     <link rel="stylesheet" href="../css/ui.css">
+    <link rel="stylesheet" href="../css/workspaces.css">
     <script src="../js/config.js"></script>
     <script src="../js/theme.js"></script>
 </head>
@@ -67,6 +68,10 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 </span>
                 <span>Сообщения</span>
+            </a>
+            <a href="#doorPreview" class="nav-item" aria-label="Демонстрация двери" title="Демонстрация двери" data-door-preview-link hidden>
+                <span class="nav-icon" aria-hidden="true">◇</span>
+                <span>Демонстрация двери</span>
             </a>
         </nav>
 
@@ -181,6 +186,8 @@
             </section>
         </div>
 
+        <section class="panel door-preview" id="doorPreview" aria-labelledby="doorPreviewTitle" data-door-preview="TENANT" hidden></section>
+
         <section class="panel tenant-panel" id="paymentsSection">
             <div class="panel-header">
                 <div>
@@ -256,6 +263,8 @@
 
 </div>
 
+<script src="../js/common.js"></script>
 <script src="../js/tenantDashboard.js"></script>
+<script src="../js/door-preview.js"></script>
 </body>
 </html>

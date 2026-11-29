@@ -29,12 +29,6 @@ async function initializeTenantPayments() {
         return;
     }
 
-    const logoutButton = document.getElementById("logoutButton");
-
-    if (logoutButton) {
-        logoutButton.addEventListener("click", logout);
-    }
-
     document.getElementById("userName").textContent =
         user.name || "Арендатор";
 
@@ -443,14 +437,4 @@ function hideTenantMessage() {
 
     element.hidden = true;
     element.textContent = "";
-}
-
-function logout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("jwt");
-    localStorage.removeItem("user");
-
-    window.location.href = "/pages/login.html";
 }

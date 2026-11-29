@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Доступ — Rental Manager</title>
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/sidebar.css">
+    <link rel="stylesheet" href="../css/access.css">
+    <link rel="stylesheet" href="../css/ui.css">
+    <link rel="stylesheet" href="../css/workspaces.css">
+    <script src="../js/theme.js"></script>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="sidebar-logo"><div class="logo-icon">RM</div><div class="logo-text">Rental Manager</div></div>
+        <nav class="sidebar-nav" aria-label="Основная навигация">
+            <a class="nav-item" href="../index.html" aria-label="Главная" title="Главная"><span class="nav-icon">⌂</span><span>Главная</span></a>
+            <a class="nav-item" href="properties.html" aria-label="Объекты" title="Объекты"><span class="nav-icon">▦</span><span>Объекты</span></a>
+            <a class="nav-item" href="tenants.html" aria-label="Арендаторы" title="Арендаторы"><span class="nav-icon">♙</span><span>Арендаторы</span></a>
+            <a class="nav-item" href="contracts.html" aria-label="Договоры" title="Договоры"><span class="nav-icon">▤</span><span>Договоры</span></a>
+            <a class="nav-item" href="payments.html" aria-label="Платежи" title="Платежи"><span class="nav-icon">₽</span><span>Платежи</span></a>
+            <a class="nav-item" href="requests.html" aria-label="Заявки" title="Заявки"><span class="nav-icon">✓</span><span>Заявки</span></a>
+            <a class="nav-item" href="messages.html" aria-label="Сообщения" title="Сообщения"><span class="nav-icon">✉</span><span>Сообщения</span></a>
+            <a class="nav-item" href="analytics.html" aria-label="Аналитика" title="Аналитика"><span class="nav-icon">▥</span><span>Аналитика</span></a>
+            <a class="nav-item" href="access.html" aria-label="Доступ" title="Доступ"><span class="nav-icon">◇</span><span>Доступ</span></a>
+        </nav>
+        <div class="sidebar-bottom"><button class="logout-button" id="logoutButton" type="button" aria-label="Выйти"><span class="nav-icon">↪</span><span>Выйти</span></button></div>
+    </aside>
+    <main class="main-content access-main workspace-main">
+        <header class="access-header">
+            <div><div class="eyebrow">КОНТРОЛЬ ДОСТУПА</div><h1>Ваши двери под контролем</h1><p>Открывайте замок удалённо и следите за состоянием двери.</p></div>
+            <button class="primary-button" id="showSetup" type="button">+ Подключить ESP32</button>
+        </header>
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <form id="redeemAccess" class="setup-form" hidden>
+    <label>Код от владельца<input id="inviteCode" required autocomplete="off" maxlength="64" pattern="[a-f0-9]{64}"></label>
+    <button type="submit" class="secondary-button">Активировать доступ</button>
+</form>
+<form id="manageAccess" class="setup-form" hidden>
+    <label>Доступ арендатора по договору<select id="leaseContract" required></select></label>
+    <div class="device-actions"><button class="secondary-button" value="issue">Выдать код</button><button class="secondary-button" value="revoke">Отозвать доступ</button></div>
+    <pre id="leaseCode" hidden></pre>
+</form>
+<section class="access-summary" aria-label="Сводка">
+            <div><span>Подключено замков</span><strong id="deviceCount">—</strong></div>
+            <div><span>Сейчас в сети</span><strong id="onlineCount">—</strong></div>
+            <div><span>Открытых дверей</span><strong id="openCount">—</strong></div>
+        </section>
+        <section class="access-toolbar"><h2>Устройства</h2><span id="refreshStatus">Загружаем состояние…</span></section>
+        <section id="devices" class="device-grid" aria-label="Замки"></section>
+        <section class="workspace-panel" id="archivedCommands" aria-labelledby="archiveHeading" hidden>
+            <header>
+                <h2 id="archiveHeading">Архив команд удалённых объектов</h2>
+                <button class="secondary-button" type="button" id="loadArchive">Показать архив</button>
+            </header>
+            <p class="workspace-notice" id="archiveStatus" role="status"></p>
+            <div class="workspace-scroll">
+                <table class="workspace-table" id="archiveTable" aria-labelledby="archiveHeading" hidden>
+                    <thead><tr><th scope="col">Объект</th><th scope="col">Пользователь</th><th scope="col">Время</th><th scope="col">Команда</th><th scope="col">Результат</th></tr></thead>
+                    <tbody id="archiveRows"></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="access-note"><span class="note-icon">◇</span><div><strong>Дверь и замок — два отдельных состояния</strong><p>Геркон показывает положение двери. Состояние управления замком отражает сигнал реле и не подтверждает положение засова. Открытие подаёт короткий импульс. Кнопка «Закрыть замок» возвращает реле в покой. Дверь нужно притворить вручную.</p></div></section>
+    </main>
+</div>
+<dialog id="setupDialog">
+    <form id="setupForm" class="setup-form">
+        <div class="eyebrow">НОВОЕ УСТРОЙСТВО</div><h2>Подключение ESP32</h2>
+        <p>Выберите объект. После создания сохраните ключ устройства в настройках прошивки.</p>
+        <label>Объект недвижимости<select id="propertyId" required></select></label>
+        <label>Название замка<input id="deviceName" maxlength="80" placeholder="Входная дверь" required></label>
+        <div class="dialog-actions"><button id="cancelSetup" type="button" class="secondary-button">Отмена</button><button id="createDevice" class="primary-button">Создать устройство</button></div>
+    </form>
+</dialog>
+<dialog id="credentialsDialog">
+    <div class="setup-form"><div class="eyebrow">НАСТРОЙКИ ПРОШИВКИ</div><h2>Сохраните ключ устройства</h2><p>Ключ показан один раз. Перенесите значения в firmware/include/rental_config.h. Не публикуйте ключ в GitHub.</p><pre id="credentials"></pre><div class="dialog-actions"><button id="copyCredentials" class="secondary-button" type="button">Скопировать</button><button id="closeCredentials" class="primary-button" type="button">Сохранил</button></div></div>
+</dialog>
+<script src="../js/common.js"></script>
+<script src="../js/lease-access.js"></script>
+<script src="../js/access.js"></script>
+</body>
+</html>

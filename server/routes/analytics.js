@@ -1,14 +1,13 @@
 
 import { Router } from "express";
 
-export default function createAnalyticsRouter(prisma, authenticateToken) {
+export default function createAnalyticsRouter(prisma) {
     const router = Router();
 
-    router.use(authenticateToken);
 
     router.get("/", async (req, res) => {
         try {
-            const ownerId = Number(req.user?.userId ?? req.user?.id);
+            const ownerId = req.workspaceOwnerId;
 
             if (!Number.isInteger(ownerId) || ownerId <= 0) {
                 return res.status(401).json({

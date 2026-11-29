@@ -622,3 +622,12 @@
         grid-template-columns: 1fr;
     }
 }
+.property-detail-link {
+    color: inherit;
+    text-decoration-color: var(--primary);
+    text-underline-offset: 4px;
+}
+
+.property-detail-link:hover {
+    color: var(--primary);
+}

@@ -1,3 +1,4 @@
+import { requireRole } from "../auth.js";
 import express from "express";
 
 export default function createPaymentsRouter(
@@ -242,7 +243,7 @@ router.get(
             } else if (
                 ["OWNER", "MANAGER"].includes(req.user.role)
             ) {
-                const ownerId = req.user.userId;
+                const ownerId = req.workspaceOwnerId;
 
                 await refreshOverdue(ownerId);
 
@@ -338,9 +339,10 @@ router.get(
     router.post(
         "/generate",
         authenticateToken,
+        requireRole("OWNER", "MANAGER"),
         async (req, res) => {
             try {
-                const ownerId = req.user.userId;
+                const ownerId = req.workspaceOwnerId;
 
                 const contracts = await prisma.contract.findMany({
                     where: {
@@ -475,6 +477,7 @@ router.get(
     router.patch(
         "/:id/status",
         authenticateToken,
+        requireRole("OWNER", "MANAGER"),
         async (req, res) => {
             try {
                 const id = parseId(req.params.id);
@@ -493,7 +496,7 @@ router.get(
                     });
                 }
 
-                const ownerId = req.user.userId;
+                const ownerId = req.workspaceOwnerId;
 
                 const existingPayment =
                     await prisma.payment.findFirst({

@@ -6,7 +6,10 @@ export default function createMessagesRouter(
 ) {
     const router = Router();
 
-    router.use(authenticateToken);
+    router.use(authenticateToken, (req, res, next) => {
+        if (req.user.company || req.user.role === "ADMIN") return res.status(403).json({ message: "Сообщения доступны в личном кабинете" });
+        next();
+    });
 
     async function getParticipant(conversationId, userId) {
         return prisma.conversationParticipant.findFirst({
@@ -128,7 +131,7 @@ export default function createMessagesRouter(
             }
 
             const users = await prisma.user.findMany({
-                where: { id: { in: ids } },
+                where: { id: { in: ids }, workspace: null, companyId: null, role: { not: "ADMIN" } },
                 select: { id: true }
             });
 
@@ -375,7 +378,7 @@ export default function createMessagesRouter(
 
             const users = await prisma.user.findMany({
                 where: {
-                    id: { not: userId }
+                    id: { not: userId }, workspace: null, companyId: null, role: { not: "ADMIN" }
                 },
                 orderBy: { name: "asc" },
                 select: {

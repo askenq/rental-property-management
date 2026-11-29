@@ -198,22 +198,12 @@ async function handleLogin(
 
         setTimeout(
             function () {
-                const role = data.user?.role;
-
-                if (role === "TENANT") {
-                    window.location.href = "/pages/tenantDashboard.html";
-                    return;
-                }
-
-                if (role === "OWNER" || role === "MANAGER") {
-                    window.location.href = "/index.html";
-                    return;
-                }
-
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-
-                showMessage("Неизвестная роль пользователя.");
+                const home = accountHome(data.user);
+                const next = new URLSearchParams(location.search).get("next");
+                const companyPage = /^\/company(?:\/properties\/\d+)?\/?$/i.test(next ?? "");
+                const canContinue = (home === "/admin" && /^\/admin\/?$/i.test(next ?? ""))
+                    || (home === "/company" && companyPage);
+                location.assign(canContinue ? next : home);
             },
             500
         );

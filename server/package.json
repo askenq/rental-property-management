@@ -6,7 +6,11 @@
     "type": "module",
     "scripts": {
         "start": "node server.js",
-        "dev": "node --watch server.js"
+        "dev": "node --watch server.js",
+        "db:generate": "prisma generate",
+        "db:migrate": "prisma migrate deploy",
+        "admin:promote": "node scripts/promote-admin.js",
+        "test": "node --test"
     },
     "dependencies": {
         "@prisma/adapter-pg": "7.10.0",

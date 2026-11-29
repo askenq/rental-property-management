@@ -1,7 +1,7 @@
 
 import express from "express";
 
-export default function createRequestsRouter(prisma, authenticateToken) {
+export default function createRequestsRouter(prisma) {
     const router = express.Router();
 
     const statuses = [
@@ -28,8 +28,20 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         "OTHER"
     ];
 
+    function findAssignee(req, id) {
+        return prisma.user.findFirst({
+            where: {
+                id,
+                workspace: null,
+                companyId: req.user.company?.id ?? null,
+                role: { in: req.user.company ? ["MANAGER"] : ["OWNER", "MANAGER"] }
+            },
+            select: { id: true }
+        });
+    }
+
     function getOwnerId(req) {
-        return Number(req.user?.userId ?? req.user?.id);
+        return req.workspaceOwnerId;
     }
 
     function parseId(value) {
@@ -131,7 +143,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     };
 
-    router.get("/", authenticateToken, async (req, res) => {
+    router.get("/", async (req, res) => {
         try {
             const ownerId = getOwnerId(req);
 
@@ -261,7 +273,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     });
 
-    router.get("/:id", authenticateToken, async (req, res) => {
+    router.get("/:id", async (req, res) => {
         try {
             const ownerId = getOwnerId(req);
             const id = parseId(req.params.id);
@@ -293,7 +305,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     });
 
-    router.post("/", authenticateToken, async (req, res) => {
+    router.post("/", async (req, res) => {
         try {
             const ownerId = getOwnerId(req);
 
@@ -366,18 +378,9 @@ export default function createRequestsRouter(prisma, authenticateToken) {
             ) {
                 assignedToId = parseId(req.body.assignedToId);
 
-                const assignee = await prisma.user.findUnique({
-                    where: { id: assignedToId },
-                    select: {
-                        id: true,
-                        role: true
-                    }
-                });
+                const assignee = assignedToId ? await findAssignee(req, assignedToId) : null;
 
-                if (
-                    !assignee ||
-                    !["OWNER", "MANAGER"].includes(assignee.role)
-                ) {
+                if (!assignee) {
                     return res.status(400).json({
                         message: "Ответственный пользователь не найден"
                     });
@@ -412,7 +415,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     });
 
-    router.put("/:id", authenticateToken, async (req, res) => {
+    router.put("/:id", async (req, res) => {
         try {
             const ownerId = getOwnerId(req);
             const id = parseId(req.params.id);
@@ -532,20 +535,9 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 } else {
                     const assignedToId = parseId(req.body.assignedToId);
 
-                    const assignee = assignedToId
-                        ? await prisma.user.findUnique({
-                            where: { id: assignedToId },
-                            select: {
-                                id: true,
-                                role: true
-                            }
-                        })
-                        : null;
+                    const assignee = assignedToId ? await findAssignee(req, assignedToId) : null;
 
-                    if (
-                        !assignee ||
-                        !["OWNER", "MANAGER"].includes(assignee.role)
-                    ) {
+                    if (!assignee) {
                         return res.status(400).json({
                             message: "Ответственный пользователь не найден"
                         });
@@ -574,7 +566,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     });
 
-    router.delete("/:id", authenticateToken, async (req, res) => {
+    router.delete("/:id", async (req, res) => {
         try {
             const ownerId = getOwnerId(req);
             const id = parseId(req.params.id);

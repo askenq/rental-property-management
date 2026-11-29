@@ -3,13 +3,15 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import path from "path";
 import createPaymentsRouter from "./routes/payments.js";
 import createRequestsRouter from "./routes/requests.js";
 import createMessagesRouter from "./routes/messages.js";
 import createAnalyticsRouter from "./routes/analytics.js";
 import { fileURLToPath } from "url";
+import { createAuth, publicAccount, requireRole } from "./auth.js";
+import createLocksRouter from "./routes/locks.js";
+import { createAdminRouter, createCompanyRouter } from "./routes/workspaces.js";
 
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -17,7 +19,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 const app = express();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -63,6 +65,40 @@ const prisma = new PrismaClient({
 
     adapter
 
+});
+
+const { authenticateToken, pageAccount, createSession, setPageSession, revokeSession } = createAuth(prisma, JWT_SECRET);
+const requirePortfolio = requireRole("OWNER", "MANAGER");
+
+if (process.env.TRUST_PROXY) app.set("trust proxy", process.env.TRUST_PROXY);
+
+const sendView = (res, file) => res.sendFile(path.join(__dirname, "views", file));
+const protectedPage = (role, file, withProperty = false) => async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const account = await pageAccount(req);
+    if (!account) return res.redirect("/pages/login.html?next=" + encodeURIComponent(req.path));
+    if (account.role !== role || (role === "MANAGER" && !account.company)) {
+        return sendView(res.status(403), "forbidden.html");
+    }
+    if (withProperty) {
+        const id = Number(req.params.id);
+        const property = Number.isInteger(id) && id > 0 && id <= 2147483647 && await prisma.property.findFirst({
+            where: { id, ownerId: account.company.workspaceOwnerId }, select: { id: true }
+        });
+        if (!property) return sendView(res.status(404), "property-not-found.html");
+    }
+    return sendView(res, file);
+};
+
+app.get("/admin", protectedPage("ADMIN", "admin.html"));
+app.get("/company", protectedPage("MANAGER", "company.html"));
+app.get("/company/properties/:id", protectedPage("MANAGER", "company-property.html", true));
+app.get(["/", "/index.html"], async (req, res, next) => {
+    const account = await pageAccount(req);
+    if (account?.role === "ADMIN") return res.redirect("/admin");
+    if (account?.role === "MANAGER" && account.company) return res.redirect("/company");
+    if (account?.role === "TENANT") return res.redirect("/pages/tenantDashboard.html");
+    next();
 });
 
 app.use(cors());
@@ -223,31 +259,9 @@ app.post(
                 });
 
 
-            const token =
-                jwt.sign(
-
-                    {
-
-                        userId:
-                            user.id,
-
-                        role:
-                            user.role
-
-                    },
-
-                    JWT_SECRET,
-
-                    {
-
-                        expiresIn:
-                            "7d"
-
-                    }
-
-                );
-
-
+            const token = await createSession(user);
+            res.set("Cache-Control", "no-store");
+            setPageSession(req, res, token);
             res.status(201).json({
 
                 message:
@@ -320,7 +334,8 @@ app.post(
                         email:
                             normalizedEmail
 
-                    }
+                    },
+                    include: { company: { select: { id: true, name: true } } }
 
                 });
 
@@ -371,55 +386,15 @@ app.post(
             }
 
 
-            const token =
-                jwt.sign(
-
-                    {
-
-                        userId:
-                            user.id,
-
-                        role:
-                            user.role
-
-                    },
-
-                    JWT_SECRET,
-
-                    {
-
-                        expiresIn:
-                            "7d"
-
-                    }
-
-                );
-
-
+            const token = await createSession(user);
+            res.set("Cache-Control", "no-store");
+            setPageSession(req, res, token);
             res.json({
 
                 message:
                     "Вход выполнен успешно",
 
-                user: {
-
-                    id:
-                        user.id,
-
-                    name:
-                        user.name,
-
-                    email:
-                        user.email,
-
-                    role:
-                        user.role,
-
-                    createdAt:
-                        user.createdAt
-
-                },
-
+                user: { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt, company: user.company },
                 token
 
             });
@@ -444,156 +419,27 @@ app.post(
     }
 );
 
-function authenticateToken(
-    req,
-    res,
-    next
-) {
+app.post("/api/auth/logout", async (req, res) => {
+    await revokeSession(req, res);
+    res.set("Cache-Control", "no-store").sendStatus(204);
+});
 
-    const authHeader =
-        req.headers.authorization;
-
-
-    if (!authHeader) {
-
-        return res.status(401).json({
-
-            message:
-                "Требуется авторизация"
-
-        });
-
-    }
-
-
-    const parts =
-        authHeader.split(" ");
-
-
-    if (
-        parts.length !== 2 ||
-        parts[0] !== "Bearer"
-    ) {
-
-        return res.status(401).json({
-
-            message:
-                "Некорректный формат токена"
-
-        });
-
-    }
-
-
-    const token =
-        parts[1];
-
-
-    try {
-
-        const decoded =
-            jwt.verify(
-                token,
-                JWT_SECRET
-            );
-
-
-        req.user =
-            decoded;
-
-
-        next();
-
-    } catch (error) {
-
-        return res.status(401).json({
-
-            message:
-                "Недействительный или просроченный токен"
-
-        });
-
-    }
-
-}
-
-app.get(
-    "/api/auth/me",
-    authenticateToken,
-    async (req, res) => {
-
-        try {
-
-            const user =
-                await prisma.user.findUnique({
-
-                    where: {
-
-                        id:
-                            req.user.userId
-
-                    },
-
-                    select: {
-
-                        id: true,
-                        name: true,
-                        email: true,
-                        role: true,
-                        createdAt: true
-
-                    }
-
-                });
-
-
-            if (!user) {
-
-                return res.status(404).json({
-
-                    message:
-                        "Пользователь не найден"
-
-                });
-
-            }
-
-
-            res.json({
-
-                user
-
-            });
-
-        } catch (error) {
-
-            console.error(
-                "Ошибка получения пользователя:",
-                error
-            );
-
-
-            res.status(500).json({
-
-                message:
-                    "Ошибка сервера"
-
-            });
-
-        }
-
-    }
-);
+app.get("/api/auth/me", authenticateToken, (req, res) => {
+    const { userId, ...account } = req.user;
+    res.set("Cache-Control", "no-store").json({ user: publicAccount(account) });
+});
 
 app.get(
     "/api/users",
     authenticateToken,
+    requireRole("ADMIN"),
     async (req, res) => {
 
         try {
 
             const users =
                 await prisma.user.findMany({
+                    where: { workspace: null },
 
                     orderBy: {
 
@@ -640,6 +486,7 @@ app.get(
 app.get(
     "/api/properties",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -650,7 +497,7 @@ app.get(
                     where: {
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     },
 
@@ -711,6 +558,7 @@ app.get(
 app.get(
     "/api/properties/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -743,7 +591,7 @@ app.get(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     },
 
@@ -817,6 +665,7 @@ app.get(
 app.post(
     "/api/properties",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -936,7 +785,7 @@ app.post(
                                 : null,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -975,6 +824,7 @@ app.post(
 app.put(
     "/api/properties/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -1007,7 +857,7 @@ app.put(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -1200,6 +1050,7 @@ app.put(
 app.delete(
     "/api/properties/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -1232,7 +1083,7 @@ app.delete(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -1292,6 +1143,7 @@ app.delete(
 app.get(
     "/api/tenants",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -1302,7 +1154,7 @@ app.get(
                     where: {
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     },
 
@@ -1365,6 +1217,7 @@ app.get(
 app.get(
     "/api/tenants/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -1397,7 +1250,7 @@ app.get(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     },
 
@@ -1465,9 +1318,10 @@ app.get(
 app.post(
     "/api/tenants/:id/account",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
         try {
-            const ownerId = Number(req.user.userId);
+            const ownerId = Number(req.workspaceOwnerId);
             const tenantId = Number(req.params.id);
             const { password } = req.body;
 
@@ -1582,6 +1436,7 @@ app.post(
 app.post(
     "/api/tenants",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -1761,7 +1616,7 @@ app.post(
                                 numericPropertyId,
 
                             ownerId:
-                                req.user.userId
+                                req.workspaceOwnerId
 
                         }
 
@@ -1842,7 +1697,7 @@ app.post(
                                             : null,
 
                                     ownerId:
-                                        req.user.userId
+                                        req.workspaceOwnerId
 
                                 }
 
@@ -1916,6 +1771,7 @@ app.post(
 app.put(
     "/api/tenants/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -1948,7 +1804,7 @@ app.put(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     },
 
@@ -2159,7 +2015,7 @@ app.put(
                                     numericPropertyId,
 
                                 ownerId:
-                                    req.user.userId
+                                    req.workspaceOwnerId
 
                             }
 
@@ -2424,6 +2280,7 @@ app.put(
 app.delete(
     "/api/tenants/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -2456,7 +2313,7 @@ app.delete(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     },
 
@@ -2560,6 +2417,7 @@ app.delete(
 app.get(
     "/api/contracts",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -2570,7 +2428,7 @@ app.get(
                     where: {
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     },
 
@@ -2651,6 +2509,7 @@ app.get(
 app.get(
     "/api/contracts/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -2683,7 +2542,7 @@ app.get(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     },
 
@@ -2877,6 +2736,7 @@ app.get(
 app.post(
     "/api/contracts",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -2993,7 +2853,7 @@ app.post(
                     where: {
 
                         ownerId:
-                            req.user.userId,
+                            req.workspaceOwnerId,
 
                         number:
                             contractNumber
@@ -3179,7 +3039,7 @@ app.post(
                             Number(propertyId),
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -3206,7 +3066,7 @@ app.post(
                             Number(tenantId),
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -3260,7 +3120,7 @@ app.post(
                                             : null,
 
                                     ownerId:
-                                        req.user.userId,
+                                        req.workspaceOwnerId,
 
                                     propertyId:
                                         Number(propertyId),
@@ -3364,6 +3224,7 @@ app.post(
 app.put(
     "/api/contracts/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -3396,7 +3257,7 @@ app.put(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -3461,7 +3322,7 @@ app.put(
                         where: {
 
                             ownerId:
-                                req.user.userId,
+                                req.workspaceOwnerId,
 
                             number:
                                 newNumber,
@@ -3702,7 +3563,7 @@ app.put(
                             newPropertyId,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -3742,7 +3603,7 @@ app.put(
                                 newPropertyId,
 
                             ownerId:
-                                req.user.userId
+                                req.workspaceOwnerId
 
                         }
 
@@ -3775,7 +3636,7 @@ app.put(
                             newTenantId,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -3815,7 +3676,7 @@ app.put(
                                 newTenantId,
 
                             ownerId:
-                                req.user.userId
+                                req.workspaceOwnerId
 
                         }
 
@@ -4096,6 +3957,7 @@ app.put(
 app.delete(
     "/api/contracts/:id",
     authenticateToken,
+    requirePortfolio,
     async (req, res) => {
 
         try {
@@ -4128,7 +3990,7 @@ app.delete(
                         id,
 
                         ownerId:
-                            req.user.userId
+                            req.workspaceOwnerId
 
                     }
 
@@ -4247,7 +4109,7 @@ app.use(
 
 app.use(
     "/api/requests",
-    createRequestsRouter(prisma, authenticateToken)
+    authenticateToken, requirePortfolio, createRequestsRouter(prisma)
 );
 
 app.use(
@@ -4257,8 +4119,19 @@ app.use(
 
 app.use(
     "/api/analytics",
-    createAnalyticsRouter(prisma, authenticateToken)
+    authenticateToken, requirePortfolio, createAnalyticsRouter(prisma)
 );
+
+app.use("/api/locks", createLocksRouter(prisma, authenticateToken));
+app.use("/api/admin", createAdminRouter(prisma, authenticateToken));
+app.use("/api/company", createCompanyRouter(prisma, authenticateToken));
+
+app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    if (error.status === 400) return res.status(400).json({ message: "Некорректный запрос" });
+    console.error(error);
+    res.status(500).json({ message: "Ошибка сервера" });
+});
 
 app.use(
     "/api",
@@ -4274,12 +4147,13 @@ app.use(
     }
 );
 
-app.listen(
+const server = app.listen(
     PORT,
+    process.env.HOST || "0.0.0.0",
     () => {
 
         console.log(
-            `Server started: http://localhost:${PORT}`
+            `Server started: http://localhost:${server.address().port}`
         );
 
     }
