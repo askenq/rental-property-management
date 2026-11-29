@@ -90,6 +90,21 @@ export function createAuth(prisma, secret) {
             req.workspaceOwnerId = workspaceOwnerId(account);
             next();
         },
+        async lockSession(req, tx) {
+            const claims = sessionClaims(bearerToken(req));
+            if (!claims || claims.userId !== req.user.id) return null;
+            await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${claims.userId} FOR SHARE`;
+            const sessions = await tx.$queryRaw`
+                SELECT "id" FROM "AuthSession" WHERE "id" = ${claims.jti}::uuid AND "userId" = ${claims.userId} FOR SHARE
+            `;
+            if (!sessions.length) return null;
+            const session = await tx.authSession.findUnique({
+                where: { id: claims.jti, expiresAt: { gt: new Date() }, user: { workspace: null } },
+                select: { user: { select: { ...accountSelect, passwordHash: true, rentalSigningFingerprint: true } } }
+            });
+            const account = session?.user;
+            return account?.role === claims.role && (account.company?.id ?? null) === (claims.companyId ?? null) ? account : null;
+        },
         pageAccount(req) {
             return readAccount(pageToken(req));
         },

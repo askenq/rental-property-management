@@ -1081,12 +1081,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Сохранение...";
 
 
-            console.log(
-                "Отправка арендатора:",
-                data
-            );
-
-
             const result =
                 await apiRequest(
 
@@ -1104,12 +1098,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
 
                 );
-
-
-            console.log(
-                "Ответ сервера:",
-                result
-            );
 
 
             closeModal();

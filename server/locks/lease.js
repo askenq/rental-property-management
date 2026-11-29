@@ -1,12 +1,15 @@
 import { cancelPendingCommands, enqueueCommand, queueTransaction } from "./queue.js";
 import { hashToken, newToken, publicDevice } from "./protocol.js";
+import { workspaceOwnerId } from "../auth.js";
 
-const grantInclude = { contract: { include: { tenant: true, property: { include: { lockDevice: true } } } } };
+const rentalRelation = { select: { id: true } };
+const grantInclude = { contract: { include: { tenant: true, property: { include: { lockDevice: true } }, rentalApplication: rentalRelation } } };
+const leaseEnd = contract => contract.rentalApplication ? new Date(+contract.endDate + 86400000) : contract.endDate;
 
 function validGrant(grant, now) {
     if (!grant) return false;
     const c = grant.contract;
-    return c.status === "ACTIVE" && c.startDate <= now && now < c.endDate
+    return c.status === "ACTIVE" && c.startDate <= now && now < leaseEnd(c)
         && c.tenant.status === "ACTIVE" && c.tenant.id === grant.tenantId
         && c.propertyId === grant.propertyId && c.ownerId === c.property.ownerId && c.ownerId === c.tenant.ownerId;
 }
@@ -26,7 +29,7 @@ export async function lockLeaseAccess(tx, contractId, userId, propertyId) {
     return validGrant(grant, new Date()) && grant.userId === userId && grant.propertyId === propertyId ? grant : null;
 }
 
-export function mountLeaseRoutes(router, prisma) {
+export function mountLeaseRoutes(router, prisma, lockSession) {
     router.get("/lease/devices", async (req, res) => {
         if (req.user.role !== "TENANT") return res.sendStatus(403);
         const now = new Date();
@@ -44,7 +47,7 @@ export function mountLeaseRoutes(router, prisma) {
             for (const command of commands) {
                 if (["PENDING", "SENT"].includes(command.status) && command.expiresAt <= now) command.status = "EXPIRED";
             }
-            devices.set(lockDevice.id, { ...publicDevice({ ...lockDevice, property: { id, name, address }, commands }), leaseEndsAt: grant.contract.endDate });
+            devices.set(lockDevice.id, { ...publicDevice({ ...lockDevice, property: { id, name, address }, commands }), leaseEndsAt: leaseEnd(grant.contract) });
         }
         res.json({ devices: [...devices.values()] });
     });
@@ -55,10 +58,15 @@ export function mountLeaseRoutes(router, prisma) {
         if (typeof code !== "string" || !/^[a-f0-9]{64}$/.test(code)) return res.status(400).json({ message: "Неверный код доступа" });
         const now = new Date();
         const inviteHash = hashToken(code);
-        const result = await prisma.lockLeaseGrant.updateMany({
-            where: { inviteHash, inviteExpiresAt: { gt: now }, userId: null },
-            data: { userId: req.user.userId, inviteHash: null, inviteExpiresAt: null }
+        const result = await prisma.$transaction(async tx => {
+            const account = await lockSession(req, tx);
+            if (account?.role !== "TENANT") return null;
+            return tx.lockLeaseGrant.updateMany({
+                where: { inviteHash, inviteExpiresAt: { gt: now }, userId: null, contract: { status: "ACTIVE", tenant: { status: "ACTIVE" } } },
+                data: { userId: account.id, inviteHash: null, inviteExpiresAt: null }
+            });
         });
+        if (!result) return res.sendStatus(401);
         if (!result.count) return res.status(404).json({ message: "Код уже использован или истёк" });
         res.sendStatus(204);
     });
@@ -66,6 +74,7 @@ export function mountLeaseRoutes(router, prisma) {
     const commandFor = action => async (req, res) => {
         if (req.user.role !== "TENANT") return res.sendStatus(403);
         const result = await queueTransaction(prisma, async tx => {
+            if ((await lockSession(req, tx))?.role !== "TENANT") return { status: 401, message: "Сессия завершена" };
             const device = await tx.lockDevice.findUnique({
                 where: { id: req.params.deviceId },
                 include: { property: { select: { name: true, ownerId: true } } }
@@ -76,7 +85,7 @@ export function mountLeaseRoutes(router, prisma) {
             const grant = eligible && await lockLeaseAccess(tx, eligible.contractId, req.user.userId, device.propertyId);
             if (!grant) return { status: 404, message: "Дверь недоступна" };
             return enqueueCommand(tx, {
-                device, actor: req.user, action, now: new Date(), leaseContractId: grant.contractId, leaseEndsAt: grant.contract.endDate
+                device, actor: req.user, action, now: new Date(), leaseContractId: grant.contractId, leaseEndsAt: leaseEnd(grant.contract)
             });
         });
         res.status(result.status).json(result.command ? { command: { id: result.command.id, status: result.command.status } } : { message: result.message });
@@ -101,22 +110,30 @@ export function mountLeaseRoutes(router, prisma) {
         const action = req.body?.action;
         if (!Number.isSafeInteger(contractId) || contractId < 1 || contractId > 2147483647 || !["issue", "revoke"].includes(action)) return res.sendStatus(400);
         const ownerId = req.workspaceOwnerId;
-        const contract = await prisma.contract.findFirst({ where: { id: contractId, ownerId, property: { ownerId }, tenant: { ownerId } } });
-        if (!contract) return res.sendStatus(404);
-        if (action === "revoke") {
-            await prisma.$transaction(async tx => {
+        const result = await prisma.$transaction(async tx => {
+            const account = await lockSession(req, tx);
+            if (!account || workspaceOwnerId(account) !== ownerId) return { status: 401 };
+            await tx.$queryRaw`SELECT "id" FROM "Contract" WHERE "id" = ${contractId} AND "ownerId" = ${ownerId} FOR SHARE`;
+            const contract = await tx.contract.findFirst({ where: { id: contractId, ownerId, property: { ownerId }, tenant: { ownerId } },
+                include: { rentalApplication: rentalRelation } });
+            if (!contract) return { status: 404 };
+            if (action === "revoke") {
                 await tx.lockLeaseGrant.deleteMany({ where: { contractId } });
                 await cancelPendingCommands(tx, { leaseContractId: contractId });
-            });
-            return res.sendStatus(204);
-        }
-        if (contract.status !== "ACTIVE" || contract.endDate <= new Date()) return res.status(409).json({ message: "Нужен действующий или будущий активный договор" });
-        const code = newToken();
-        const data = { userId: null, tenantId: contract.tenantId, propertyId: contract.propertyId, inviteHash: hashToken(code), inviteExpiresAt: new Date(Math.min(Date.now() + 86400000, +contract.endDate)) };
-        await prisma.$transaction(async tx => {
+                return { status: 204 };
+            }
+            const end = leaseEnd(contract);
+            const now = Date.now();
+            if (contract.status !== "ACTIVE" || +end <= now) return { status: 409, message: "Нужен действующий или будущий активный договор" };
+            const code = newToken();
+            const data = { userId: null, tenantId: contract.tenantId, propertyId: contract.propertyId,
+                inviteHash: hashToken(code), inviteExpiresAt: new Date(Math.min(now + 86400000, +end)) };
             await tx.lockLeaseGrant.upsert({ where: { contractId }, create: { contractId, ...data }, update: data });
             await cancelPendingCommands(tx, { leaseContractId: contractId });
+            return { status: 200, code, expiresAt: data.inviteExpiresAt };
         });
-        res.json({ code, expiresAt: data.inviteExpiresAt });
+        if (result.status === 200) return res.json({ code: result.code, expiresAt: result.expiresAt });
+        if (result.message) return res.status(result.status).json({ message: result.message });
+        res.sendStatus(result.status);
     });
 }

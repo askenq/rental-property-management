@@ -8,8 +8,11 @@ import createPaymentsRouter from "./routes/payments.js";
 import createRequestsRouter from "./routes/requests.js";
 import createMessagesRouter from "./routes/messages.js";
 import createAnalyticsRouter from "./routes/analytics.js";
+import createRentalsRouter from "./routes/rentals.js";
 import { fileURLToPath } from "url";
-import { createAuth, publicAccount, requireRole } from "./auth.js";
+import { createAuth, requireRole } from "./auth.js";
+import createAccountsRouter, { normalizeEmail, validNewPassword } from "./routes/accounts.js";
+import { createRateLimiter } from "./rate-limit.js";
 import createLocksRouter from "./routes/locks.js";
 import { createAdminRouter, createCompanyRouter } from "./routes/workspaces.js";
 
@@ -32,10 +35,10 @@ const __dirname =
 const clientPath =
     path.join(__dirname, "..", "client");
 
-if (!JWT_SECRET) {
+if (!JWT_SECRET || JWT_SECRET.length < 32 || JWT_SECRET === "replace-with-a-random-secret-at-least-32-characters") {
 
     console.error(
-        "Ошибка: JWT_SECRET не найден в .env"
+        "Ошибка: укажите случайный JWT_SECRET длиной не менее 32 символов в .env"
     );
 
     process.exit(1);
@@ -67,10 +70,19 @@ const prisma = new PrismaClient({
 
 });
 
-const { authenticateToken, pageAccount, createSession, setPageSession, revokeSession } = createAuth(prisma, JWT_SECRET);
+const auth = createAuth(prisma, JWT_SECRET);
+const { authenticateToken, pageAccount } = auth;
+const limiter = createRateLimiter(prisma);
 const requirePortfolio = requireRole("OWNER", "MANAGER");
 
 if (process.env.TRUST_PROXY) app.set("trust proxy", process.env.TRUST_PROXY);
+
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+    res.set({ "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" });
+    next();
+});
 
 const sendView = (res, file) => res.sendFile(path.join(__dirname, "views", file));
 const protectedPage = (role, file, withProperty = false) => async (req, res) => {
@@ -93,6 +105,14 @@ const protectedPage = (role, file, withProperty = false) => async (req, res) => 
 app.get("/admin", protectedPage("ADMIN", "admin.html"));
 app.get("/company", protectedPage("MANAGER", "company.html"));
 app.get("/company/properties/:id", protectedPage("MANAGER", "company-property.html", true));
+app.get("/tenant/rentals", protectedPage("TENANT", "rentals.html"));
+app.get("/rentals/manage", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const account = await pageAccount(req);
+    if (!account) return res.redirect("/pages/login.html?next=" + encodeURIComponent(req.path));
+    if (!["OWNER", "MANAGER"].includes(account.role)) return sendView(res.status(403), "forbidden.html");
+    return sendView(res, "rentals.html");
+});
 app.get(["/", "/index.html"], async (req, res, next) => {
     const account = await pageAccount(req);
     if (account?.role === "ADMIN") return res.redirect("/admin");
@@ -104,6 +124,12 @@ app.get(["/", "/index.html"], async (req, res, next) => {
 app.use(cors());
 
 app.use(express.json());
+
+app.get("/assets/rental-pdf/:file", (req, res) => {
+    const file = req.params.file;
+    if (file !== "pdf.mjs" && file !== "pdf.worker.mjs") return res.sendStatus(404);
+    return res.sendFile(fileURLToPath(import.meta.resolve(`pdfjs-dist/build/${file}`)));
+});
 
 app.use(
     express.static(clientPath)
@@ -123,311 +149,7 @@ app.get(
     }
 );
 
-app.post(
-    "/api/auth/register",
-    async (req, res) => {
-
-        try {
-
-            const {
-                name,
-                email,
-                password,
-                role
-            } = req.body;
-
-
-            if (
-                !name ||
-                !email ||
-                !password ||
-                !role
-            ) {
-
-                return res.status(400).json({
-
-                    message:
-                        "Заполните все поля"
-
-                });
-
-            }
-
-
-            const allowedRoles = [
-
-                "OWNER",
-                "MANAGER",
-                "TENANT"
-
-            ];
-
-
-            if (
-                !allowedRoles.includes(role)
-            ) {
-
-                return res.status(400).json({
-
-                    message:
-                        "Некорректная роль пользователя"
-
-                });
-
-            }
-
-
-            if (
-                password.length < 6
-            ) {
-
-                return res.status(400).json({
-
-                    message:
-                        "Пароль должен содержать минимум 6 символов"
-
-                });
-
-            }
-
-
-            const normalizedEmail =
-                email
-                    .trim()
-                    .toLowerCase();
-
-
-            const existingUser =
-                await prisma.user.findUnique({
-
-                    where: {
-
-                        email:
-                            normalizedEmail
-
-                    }
-
-                });
-
-
-            if (existingUser) {
-
-                return res.status(409).json({
-
-                    message:
-                        "Пользователь с таким email уже существует"
-
-                });
-
-            }
-
-
-            const passwordHash =
-                await bcrypt.hash(
-                    password,
-                    10
-                );
-
-
-            const user =
-                await prisma.user.create({
-
-                    data: {
-
-                        name:
-                            name.trim(),
-
-                        email:
-                            normalizedEmail,
-
-                        passwordHash,
-
-                        role
-
-                    },
-
-                    select: {
-
-                        id: true,
-                        name: true,
-                        email: true,
-                        role: true,
-                        createdAt: true
-
-                    }
-
-                });
-
-
-            const token = await createSession(user);
-            res.set("Cache-Control", "no-store");
-            setPageSession(req, res, token);
-            res.status(201).json({
-
-                message:
-                    "Регистрация выполнена успешно",
-
-                user,
-
-                token
-
-            });
-
-        } catch (error) {
-
-            console.error(
-                "Ошибка регистрации:",
-                error
-            );
-
-
-            res.status(500).json({
-
-                message:
-                    "Ошибка сервера"
-
-            });
-
-        }
-
-    }
-);
-
-app.post(
-    "/api/auth/login",
-    async (req, res) => {
-
-        try {
-
-            const {
-                email,
-                password
-            } = req.body;
-
-
-            if (
-                !email ||
-                !password
-            ) {
-
-                return res.status(400).json({
-
-                    message:
-                        "Введите email и пароль"
-
-                });
-
-            }
-
-
-            const normalizedEmail =
-                email
-                    .trim()
-                    .toLowerCase();
-
-
-            const user =
-                await prisma.user.findUnique({
-
-                    where: {
-
-                        email:
-                            normalizedEmail
-
-                    },
-                    include: { company: { select: { id: true, name: true } } }
-
-                });
-
-
-            if (!user) {
-
-                return res.status(401).json({
-
-                    message:
-                        "Неверный email или пароль"
-
-                });
-
-            }
-
-
-            if (!user.passwordHash) {
-
-                return res.status(401).json({
-
-                    message:
-                        "Для пользователя не установлен пароль"
-
-                });
-
-            }
-
-
-            const passwordIsValid =
-                await bcrypt.compare(
-
-                    password,
-
-                    user.passwordHash
-
-                );
-
-
-            if (!passwordIsValid) {
-
-                return res.status(401).json({
-
-                    message:
-                        "Неверный email или пароль"
-
-                });
-
-            }
-
-
-            const token = await createSession(user);
-            res.set("Cache-Control", "no-store");
-            setPageSession(req, res, token);
-            res.json({
-
-                message:
-                    "Вход выполнен успешно",
-
-                user: { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt, company: user.company },
-                token
-
-            });
-
-        } catch (error) {
-
-            console.error(
-                "Ошибка входа:",
-                error
-            );
-
-
-            res.status(500).json({
-
-                message:
-                    "Ошибка сервера"
-
-            });
-
-        }
-
-    }
-);
-
-app.post("/api/auth/logout", async (req, res) => {
-    await revokeSession(req, res);
-    res.set("Cache-Control", "no-store").sendStatus(204);
-});
-
-app.get("/api/auth/me", authenticateToken, (req, res) => {
-    const { userId, ...account } = req.user;
-    res.set("Cache-Control", "no-store").json({ user: publicAccount(account) });
-});
+app.use("/api/auth", createAccountsRouter(prisma, auth, limiter));
 
 app.get(
     "/api/users",
@@ -1029,6 +751,7 @@ app.put(
 
         } catch (error) {
 
+            if (rentalConstraint(error)) return res.status(409).json({ message: "Изменение противоречит действующему электронному договору" });
             console.error(
                 "Ошибка изменения объекта:",
                 error
@@ -1122,6 +845,7 @@ app.delete(
 
         } catch (error) {
 
+            if (rentalConstraint(error)) return res.status(409).json({ message: "Нельзя удалить объект, пока с ним связан электронный договор" });
             console.error(
                 "Ошибка удаления объекта:",
                 error
@@ -1337,9 +1061,9 @@ app.post(
                 });
             }
 
-            if (typeof password !== "string" || password.length < 6) {
+            if (!validNewPassword(password)) {
                 return res.status(400).json({
-                    message: "Пароль должен содержать минимум 6 символов"
+                    message: "Пароль должен содержать минимум 6 символов и занимать не более 72 байт"
                 });
             }
 
@@ -1362,13 +1086,8 @@ app.post(
                 });
             }
 
-            if (!tenant.email) {
-                return res.status(400).json({
-                    message: "Сначала укажите email арендатора"
-                });
-            }
-
-            const email = tenant.email.trim().toLowerCase();
+            const email = normalizeEmail(tenant.email);
+            if (!email) return res.status(400).json({ message: "Сначала укажите действительный email арендатора" });
 
             const existingUser = await prisma.user.findUnique({
                 where: {
@@ -2396,6 +2115,7 @@ app.delete(
 
         } catch (error) {
 
+            if (rentalConstraint(error)) return res.status(409).json({ message: "Нельзя удалить арендатора, пока с ним связан электронный договор" });
             console.error(
                 "Ошибка удаления арендатора:",
                 error
@@ -2650,12 +2370,9 @@ app.get(
                 });
             }
 
-            const userId = Number(req.user.userId);
-
-            const tenant = await prisma.tenant.findUnique({
-                where: {
-                    userId
-                },
+            const tenants = await prisma.tenant.findMany({
+                where: { userId: req.user.id },
+                orderBy: { id: "asc" },
                 include: {
                     properties: true,
                     contracts: {
@@ -2671,32 +2388,19 @@ app.get(
                 }
             });
 
-            if (!tenant) {
-                return res.status(404).json({
-                    message: "Профиль арендатора не найден"
-                });
-            }
-
-            const activeContracts = tenant.contracts.filter(
+            const contracts = tenants.flatMap(tenant => tenant.contracts);
+            const activeContracts = contracts.filter(
                 contract => contract.status === "ACTIVE"
             );
 
-            const payments = tenant.contracts.flatMap(
+            const payments = contracts.flatMap(
                 contract => contract.payments
             );
 
-            const unpaidPayments = payments.filter(
-                payment => payment.status !== "PAID"
-            );
-
-            const nextPayment = unpaidPayments.find(
-                payment => new Date(payment.dueDate) >= new Date()
-            ) || unpaidPayments[0] || null;
-
-            const totalDebt = unpaidPayments.reduce(
-                (sum, payment) => sum + Number(payment.amount),
-                0
-            );
+            const today = new Date(new Date().toISOString().slice(0, 10));
+            const unpaidPayments = payments.filter(payment => payment.status !== "PAID").sort((left, right) => left.dueDate - right.dueDate);
+            const nextPayment = unpaidPayments.find(payment => payment.dueDate >= today) || null;
+            const totalDebt = unpaidPayments.reduce((sum, payment) => payment.dueDate < today ? sum + payment.amount : sum, 0);
 
             const totalRent = activeContracts.reduce(
                 (sum, contract) => sum + Number(contract.rent),
@@ -2705,12 +2409,12 @@ app.get(
 
             return res.json({
                 tenant: {
-                    id: tenant.id,
-                    fullName: tenant.fullName,
-                    email: tenant.email,
-                    phone: tenant.phone
+                    id: tenants[0]?.id ?? null,
+                    fullName: tenants[0]?.fullName ?? req.user.name,
+                    email: tenants[0]?.email ?? req.user.email,
+                    phone: tenants[0]?.phone ?? null
                 },
-                properties: tenant.properties,
+                properties: tenants.flatMap(tenant => tenant.properties),
                 contracts: activeContracts,
                 totalRent,
                 nextPayment,
@@ -3188,6 +2892,7 @@ app.post(
 
         } catch (error) {
 
+            if (rentalConstraint(error)) return res.status(409).json({ message: "Для квартиры уже действует электронный договор" });
             console.error(
                 "Ошибка создания договора:",
                 error
@@ -3259,7 +2964,8 @@ app.put(
                         ownerId:
                             req.workspaceOwnerId
 
-                    }
+                    },
+                    include: { rentalApplication: { select: { id: true } } }
 
                 });
 
@@ -3365,7 +3071,7 @@ app.put(
 
                 newStartDate =
                     new Date(
-                        `${startDate}T00:00:00`
+                        `${startDate}T00:00:00${existingContract.rentalApplication ? "Z" : ""}`
                     );
 
             }
@@ -3377,7 +3083,7 @@ app.put(
 
                 newEndDate =
                     new Date(
-                        `${endDate}T00:00:00`
+                        `${endDate}T00:00:00${existingContract.rentalApplication ? "Z" : ""}`
                     );
 
             }
@@ -3919,6 +3625,7 @@ app.put(
 
         } catch (error) {
 
+            if (rentalConstraint(error)) return res.status(409).json({ message: "Условия подписанного договора менять нельзя" });
             console.error(
                 "Ошибка изменения договора:",
                 error
@@ -4081,6 +3788,7 @@ app.delete(
 
         } catch (error) {
 
+            if (rentalConstraint(error)) return res.status(409).json({ message: "Подписанный электронный договор удалить нельзя" });
             console.error(
                 "Ошибка удаления договора:",
                 error
@@ -4122,14 +3830,20 @@ app.use(
     authenticateToken, requirePortfolio, createAnalyticsRouter(prisma)
 );
 
-app.use("/api/locks", createLocksRouter(prisma, authenticateToken));
-app.use("/api/admin", createAdminRouter(prisma, authenticateToken));
+app.use("/api/locks", createLocksRouter(prisma, auth));
+app.use("/api/admin", createAdminRouter(prisma, auth));
 app.use("/api/company", createCompanyRouter(prisma, authenticateToken));
+app.use("/api/rentals", createRentalsRouter(prisma, auth, process.env, limiter));
+
+function rentalConstraint(error) {
+    return ["P2003", "P2004"].includes(error?.code) || error?.meta?.driverAdapterError?.cause?.originalCode === "23514";
+}
 
 app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     if (error.status === 400) return res.status(400).json({ message: "Некорректный запрос" });
-    console.error(error);
+    if (error.status === 413) return res.status(413).json({ message: "Запрос слишком большой" });
+    console.error("Ошибка сервера", error?.name, error?.code || "");
     res.status(500).json({ message: "Ошибка сервера" });
 });
 
@@ -4149,7 +3863,7 @@ app.use(
 
 const server = app.listen(
     PORT,
-    process.env.HOST || "0.0.0.0",
+    process.env.HOST || "127.0.0.1",
     () => {
 
         console.log(

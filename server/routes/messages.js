@@ -36,7 +36,6 @@ export default function createMessagesRouter(
                                             select: {
                                                 id: true,
                                                 name: true,
-                                                email: true,
                                                 role: true
                                             }
                                         }
@@ -76,7 +75,6 @@ export default function createMessagesRouter(
                         participants: conversation.participants.map((item) => ({
                             id: item.user.id,
                             name: item.user.name,
-                            email: item.user.email,
                             role: item.user.role
                         })),
                         lastMessage: lastMessage
@@ -183,7 +181,6 @@ export default function createMessagesRouter(
                                     select: {
                                         id: true,
                                         name: true,
-                                        email: true,
                                         role: true
                                     }
                                 }
@@ -384,7 +381,6 @@ export default function createMessagesRouter(
                 select: {
                     id: true,
                     name: true,
-                    email: true,
                     role: true
                 }
             });

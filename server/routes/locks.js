@@ -22,8 +22,12 @@ async function lockActorAccess(tx, userId, ownerId) {
     return account !== null && workspaceOwnerId(account) === ownerId;
 }
 
-export default function createLocksRouter(prisma, authenticateToken) {
+export default function createLocksRouter(prisma, { authenticateToken, lockSession }) {
     const router = express.Router();
+    async function currentWorkspace(req, tx) {
+        const account = await lockSession(req, tx);
+        return account && workspaceOwnerId(account) === req.workspaceOwnerId;
+    }
     router.use((req, res, next) => {
         res.set("Cache-Control", "no-store");
         if (!req.secure && process.env.LOCK_ALLOW_HTTP !== "true") return res.status(426).json({ message: "Для управления замком требуется HTTPS" });
@@ -83,7 +87,7 @@ export default function createLocksRouter(prisma, authenticateToken) {
     });
 
     router.use(authenticateToken);
-    mountLeaseRoutes(router, prisma);
+    mountLeaseRoutes(router, prisma, lockSession);
     router.use(requireRole("OWNER", "MANAGER"));
 
     router.get("/property/:propertyId", requireCompany, async (req, res) => {
@@ -138,11 +142,16 @@ export default function createLocksRouter(prisma, authenticateToken) {
     router.post("/", async (req, res) => {
         const { propertyId, name } = req.body || {};
         if (!Number.isSafeInteger(propertyId) || typeof name !== "string" || !name.trim() || name.trim().length > 80) return res.status(400).json({ message: "Выберите объект и укажите имя до 80 символов" });
-        const property = await prisma.property.findFirst({ where: { id: propertyId, ownerId: req.workspaceOwnerId } });
-        if (!property) return res.status(404).json({ message: "Объект не найден" });
         const token = newToken();
         try {
-            const device = await prisma.lockDevice.create({ data: { id: randomUUID(), propertyId, name: name.trim(), tokenHash: hashToken(token) } });
+            const device = await prisma.$transaction(async tx => {
+                if (!await currentWorkspace(req, tx)) return null;
+                const property = await tx.property.findFirst({ where: { id: propertyId, ownerId: req.workspaceOwnerId }, select: { id: true } });
+                if (!property) return false;
+                return tx.lockDevice.create({ data: { id: randomUUID(), propertyId, name: name.trim(), tokenHash: hashToken(token) } });
+            });
+            if (device === null) return res.sendStatus(401);
+            if (device === false) return res.status(404).json({ message: "Объект не найден" });
             res.status(201).json({ device: publicDevice(device), token });
         } catch (error) {
             if (error.code === "P2002") return res.status(409).json({ message: "У этого объекта уже есть замок" });
@@ -169,7 +178,7 @@ export default function createLocksRouter(prisma, authenticateToken) {
                 include: { property: { select: { name: true, ownerId: true } } }
             });
             if (!device) return { status: 404, message: "Замок не найден" };
-            if (!await lockActorAccess(tx, req.user.userId, req.workspaceOwnerId)) {
+            if (!await currentWorkspace(req, tx)) {
                 return { status: 403, message: "Доступ к объекту отозван" };
             }
             const now = new Date();
@@ -189,10 +198,16 @@ export default function createLocksRouter(prisma, authenticateToken) {
 
     router.post("/:id/rotate-token", async (req, res) => {
         const token = newToken();
-        await prisma.$transaction(async tx => {
-            await tx.lockDevice.update({ where: { id: req.lockDevice.id }, data: { tokenHash: hashToken(token), lastSeenAt: null, doorClosed: null, unlocked: null } });
+        const rotated = await prisma.$transaction(async tx => {
+            if (!await currentWorkspace(req, tx)) return null;
+            const result = await tx.lockDevice.updateMany({ where: { id: req.lockDevice.id, property: { ownerId: req.workspaceOwnerId } },
+                data: { tokenHash: hashToken(token), lastSeenAt: null, doorClosed: null, unlocked: null } });
+            if (!result.count) return false;
             await tx.lockCommand.updateMany({ where: { deviceId: req.lockDevice.id, status: { in: ["PENDING", "SENT"] } }, data: { status: "FAILED" } });
+            return true;
         });
+        if (rotated === null) return res.sendStatus(401);
+        if (!rotated) return res.sendStatus(404);
         res.json({ deviceId: req.lockDevice.id, token });
     });
 

@@ -86,7 +86,11 @@ model User {
 
   sentMessages     Message[] @relation("MessageSender")
   conversations   ConversationParticipant[]
-  tenantProfile Tenant? @relation("TenantAccount")
+  tenantProfiles Tenant[] @relation("TenantAccount")
+  rentalWallet RentalWallet?
+  rentalSigningLimit RentalSigningLimit?
+  rentalSigningFingerprint String? @unique
+  rentalApplications RentalApplication[]
   companyId    Int?
   company      ManagementCompany? @relation("CompanyMembers", fields: [companyId], references: [id], onDelete: Restrict)
   workspace    ManagementCompany? @relation("CompanyWorkspace")
@@ -103,6 +107,14 @@ model AuthSession {
   expiresAt DateTime
 
   @@index([userId, expiresAt])
+}
+
+model RequestRateLimit {
+  key       String   @id
+  expiresAt DateTime
+  attempts  Int
+
+  @@index([expiresAt])
 }
 
 model ManagementCompany {
@@ -133,6 +145,7 @@ model Property {
   contracts   Contract[]
   requests Request[]
   lockDevice LockDevice?
+  rentalListing RentalListing?
 
   createdAt   DateTime        @default(now())
 
@@ -163,7 +176,7 @@ model Tenant {
 
   ownerId          Int
   owner            User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  userId Int?  @unique
+  userId Int?
   user   User? @relation("TenantAccount", fields: [userId], references: [id], onDelete: SetNull)
 
   properties       Property[]
@@ -173,6 +186,8 @@ model Tenant {
 
   @@index([ownerId])
   @@index([fullName])
+  @@unique([ownerId, userId])
+  @@index([userId])
 }
 
 model Contract {
@@ -205,6 +220,7 @@ model Contract {
   tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   payments      Payment[]
+  rentalApplication RentalApplication?
 
   @@unique([ownerId, number])
   @@index([ownerId])
@@ -375,4 +391,68 @@ model LockLeaseGrant {
   inviteExpiresAt DateTime?
 
   @@index([userId, propertyId])
+}
+
+enum RentalApplicationStatus {
+  AWAITING_TENANT
+  AWAITING_OWNER
+  SIGNED
+  CANCELLED
+}
+
+model RentalWallet {
+  userId       Int    @id
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balanceCents BigInt @default(0)
+}
+
+model RentalSigningLimit {
+  userId   Int      @id
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  openedAt DateTime
+  attempts Int
+}
+
+model RentalListing {
+  propertyId   Int      @id
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  revision     String   @db.Uuid
+  name         String
+  address      String
+  area         Float
+  rooms        Int
+  publisher    String
+  startsOn     DateTime @db.Date
+  endsOn       DateTime @db.Date
+  rentCents    BigInt
+  depositCents BigInt
+  paymentDay   Int
+  terms        String
+}
+
+model RentalApplication {
+  id             String                  @id @db.Uuid
+  status         RentalApplicationStatus @default(AWAITING_TENANT)
+  createdAt      DateTime                @default(now())
+  workspaceId    Int
+  propertyId     Int
+  propertyName   String
+  listingRevision String                 @db.Uuid
+  tenantUserId   Int
+  tenantUser     User                    @relation(fields: [tenantUserId], references: [id], onDelete: Restrict)
+  startsOn       DateTime                @db.Date
+  endsOn         DateTime                @db.Date
+  rentCents      BigInt
+  depositCents   BigInt
+  paymentDay     Int
+  digest         String
+  encryptedPdf   Bytes
+  tenantSignature Json?
+  ownerSignature  Json?
+  contractId     Int?                    @unique
+  contract       Contract?               @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@index([tenantUserId, createdAt])
+  @@index([workspaceId, createdAt])
+  @@index([propertyId, status])
 }

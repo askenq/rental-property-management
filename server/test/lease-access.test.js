@@ -19,7 +19,7 @@ test("lease access is scoped, time limited and rechecked before delivery", async
     app.use(express.json());
     const secret = randomUUID();
     const auth = createAuth(db, secret);
-    app.use("/locks", createLocksRouter(db, auth.authenticateToken));
+    app.use("/locks", createLocksRouter(db, auth));
     const server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
     const call = async (path, user, body, headers = {}) => {

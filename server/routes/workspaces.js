@@ -8,9 +8,14 @@ const companySelect = { id: true, name: true, _count: { select: { members: true 
 const validId = id => Number.isInteger(id) && id > 0 && id <= 2147483647;
 const readName = value => typeof value === "string" ? value.trim() : "";
 
-export function createAdminRouter(prisma, authenticateToken) {
+export function createAdminRouter(prisma, { authenticateToken, lockSession }) {
     const router = express.Router();
     router.use(authenticateToken, requireRole("ADMIN"));
+
+    async function administrator(req, tx) {
+        if ((await lockSession(req, tx))?.role === "ADMIN") return;
+        throw Object.assign(new Error("Сессия администратора завершена"), { status: 401 });
+    }
 
     router.get("/", async (req, res) => {
         const [users, companies] = await Promise.all([
@@ -35,6 +40,7 @@ export function createAdminRouter(prisma, authenticateToken) {
         if (id === req.user.id) return res.status(403).json({ message: "Свой аккаунт может изменить другой администратор" });
 
         const account = await prisma.$transaction(async tx => {
+            await administrator(req, tx);
             const existing = await tx.user.findFirst({ where: { id, workspace: null }, select: accountSelect });
             if (!existing) return null;
             const company = companyId === null ? null : await tx.managementCompany.findUnique({ where: { id: companyId } });
@@ -62,12 +68,11 @@ export function createAdminRouter(prisma, authenticateToken) {
     router.post("/companies", async (req, res) => {
         const name = readName(req.body?.name);
         if (!name || name.length > 120) return res.status(400).json({ message: "Введите название длиной до 120 символов" });
-        const company = await prisma.managementCompany.create({
-            data: {
-                name,
-                workspaceOwner: { create: { name, email: `workspace-${randomUUID()}@rental.invalid`, role: "MANAGER" } }
-            },
-            select: companySelect
+        const company = await prisma.$transaction(async tx => {
+            await administrator(req, tx);
+            return tx.managementCompany.create({ data: {
+                name, workspaceOwner: { create: { name, email: `workspace-${randomUUID()}@rental.invalid`, role: "MANAGER" } }
+            }, select: companySelect });
         });
         res.status(201).json({ company });
     });
@@ -78,11 +83,15 @@ export function createAdminRouter(prisma, authenticateToken) {
         if (!validId(id) || !name || name.length > 120) {
             return res.status(400).json({ message: "Введите название длиной до 120 символов" });
         }
-        const company = await prisma.managementCompany.update({ where: { id }, data: { name }, select: companySelect });
+        const company = await prisma.$transaction(async tx => {
+            await administrator(req, tx);
+            return tx.managementCompany.update({ where: { id }, data: { name }, select: companySelect });
+        });
         res.json({ company });
     });
 
     router.use((error, req, res, next) => {
+        if (error.status === 401) return res.status(401).json({ message: error.message });
         if (error.code === "P2002") return res.status(409).json({ message: "Компания с таким названием уже существует" });
         if (error.code === "P2025") return res.status(404).json({ message: "Запись не найдена" });
         if (error.code === "P2034") return res.status(409).json({ message: "Данные изменились. Повторите действие" });

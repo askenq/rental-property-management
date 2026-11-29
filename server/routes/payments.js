@@ -69,10 +69,12 @@ export default function createPaymentsRouter(
 
         const startDay = utcDay(start);
         const endDay = utcDay(end);
-        const dates = [];
-
-        let year = startDay.getUTCFullYear();
-        let month = startDay.getUTCMonth();
+        const months = (endDay.getUTCFullYear() - startDay.getUTCFullYear()) * 12 + endDay.getUTCMonth() - startDay.getUTCMonth();
+        if (months > 61) return null;
+        const dates = contract.rentalApplication ? [startDay] : [];
+        const firstScheduledMonth = new Date(Date.UTC(startDay.getUTCFullYear(), startDay.getUTCMonth() + dates.length, 1));
+        let year = firstScheduledMonth.getUTCFullYear();
+        let month = firstScheduledMonth.getUTCMonth();
 
         const lastYear = endDay.getUTCFullYear();
         const lastMonth = endDay.getUTCMonth();
@@ -144,31 +146,8 @@ router.get(
             let payments;
 
             if (req.user.role === "TENANT") {
-                const userId = Number(req.user.userId);
-
-                const tenant = await prisma.tenant.findUnique({
-                    where: {
-                        userId
-                    },
-                    select: {
-                        id: true,
-                        contracts: {
-                            select: {
-                                id: true
-                            }
-                        }
-                    }
-                });
-
-                if (!tenant) {
-                    return res.status(404).json({
-                        message: "Профиль арендатора не найден"
-                    });
-                }
-
-                const contractIds = tenant.contracts.map(
-                    contract => contract.id
-                );
+                const contracts = await prisma.contract.findMany({ where: { tenant: { userId: req.user.id } }, select: { id: true } });
+                const contractIds = contracts.map(contract => contract.id);
 
                 if (contractIds.length) {
                     const today = utcDay(new Date());
@@ -355,7 +334,8 @@ router.get(
                         rent: true,
                         startDate: true,
                         endDate: true,
-                        paymentDay: true
+                        paymentDay: true,
+                        rentalApplication: { select: { id: true } }
                     }
                 });
 
@@ -394,29 +374,13 @@ router.get(
                             )
                         );
 
-                        for (const dueDate of schedule) {
-                            const key = dateKey(dueDate);
-
-                            if (existingKeys.has(key)) {
-                                skippedCount++;
-                                continue;
-                            }
-
-                            await tx.payment.create({
-                                data: {
-                                    amount: contract.rent,
-                                    dueDate,
-                                    status:
-                                        dueDate < utcDay(new Date())
-                                            ? "OVERDUE"
-                                            : "PENDING",
-                                    ownerId,
-                                    contractId: contract.id
-                                }
-                            });
-
-                            createdCount++;
-                        }
+                        const today = utcDay(new Date());
+                        const missing = schedule.filter(dueDate => !existingKeys.has(dateKey(dueDate)));
+                        const created = await tx.payment.createMany({ data: missing.map(dueDate => ({
+                            amount: contract.rent, dueDate, status: dueDate < today ? "OVERDUE" : "PENDING", ownerId, contractId: contract.id
+                        })), skipDuplicates: true });
+                        createdCount += created.count;
+                        skippedCount += schedule.length - created.count;
 
                         for (const payment of existing) {
                             const key = dateKey(
@@ -432,13 +396,8 @@ router.get(
                                 continue;
                             }
 
-                            await tx.payment.delete({
-                                where: {
-                                    id: payment.id
-                                }
-                            });
-
-                            removedCount++;
+                            const deleted = await tx.payment.deleteMany({ where: { id: payment.id, ownerId, status: { not: "PAID" } } });
+                            removedCount += deleted.count;
                         }
                     });
                 }

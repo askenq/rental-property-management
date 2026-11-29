@@ -264,6 +264,8 @@ test("company workspaces, role guards and ESP32 acknowledgement", { timeout: 450
             timeout: 12000, protocolTimeout: 15000 });
         t.after(() => browser.close());
         page = await browser.newPage();
+        await page.setRequestInterception(true);
+        page.on("request", request => request.url().startsWith(`${base}/`) ? request.continue() : request.abort());
         page.setDefaultTimeout(6500);
         await uiLogin(page, base, admin.email);
         await page.waitForSelector("#newCompany", { visible: true });
