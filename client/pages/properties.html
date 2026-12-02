@@ -200,7 +200,6 @@
         </div>
 
         <form id="propertyForm" class="property-form">
-            <div id="propertyFormMessage" class="form-message"></div>
 
             <div class="form-group">
                 <label for="propertyName">Название объекта *</label>
@@ -256,6 +255,7 @@
                 </div>
             </div>
 
+            <div id="propertyFormMessage" class="form-message" role="alert"></div>
             <div class="modal-actions">
                 <button type="button" id="cancelModal" class="outline-button">Отмена</button>
                 <button type="submit" id="savePropertyButton" class="primary-button">Сохранить</button>
@@ -264,7 +264,25 @@
     </div>
 </div>
 
+<dialog id="propertyManagerDialog" class="modal-content property-manager-dialog" aria-labelledby="propertyManagerTitle">
+    <h2 id="propertyManagerTitle">Управляющий объекта</h2>
+    <p id="currentPropertyManager" role="status"></p>
+    <form id="propertyManagerForm">
+        <div class="form-group">
+            <label for="propertyManagerEmail">Электронная почта управляющего</label>
+            <input id="propertyManagerEmail" type="email" placeholder="manager@example.com" maxlength="254" required>
+        </div>
+        <p id="propertyManagerError" class="form-message" role="alert"></p>
+        <div class="modal-actions">
+            <button type="button" class="outline-button" id="closePropertyManager">Закрыть</button>
+            <button type="button" class="outline-button" id="clearPropertyManager" hidden>Отозвать</button>
+            <button type="submit" class="primary-button" id="assignPropertyManager" disabled>Назначить</button>
+        </div>
+    </form>
+</dialog>
+
 <script src="../js/common.js"></script>
 <script src="../js/properties.js"></script>
+<script src="../js/property-management.js"></script>
 </body>
 </html>

@@ -26,8 +26,7 @@
         "pdfjs-dist": "6.5.438",
         "pdfkit": "0.21.0",
         "pg": "^8.16.3",
-        "pkijs": "4.0.1",
-        "qrcode": "^1.5.4"
+        "pkijs": "4.0.1"
     },
     "overrides": {
         "@prisma/config": {

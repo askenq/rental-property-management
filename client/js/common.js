@@ -129,9 +129,7 @@ async function apiRequest(
 
         logout();
 
-        throw new Error(
-            "Требуется авторизация"
-        );
+        throw Object.assign(new Error("Требуется авторизация"), { status: 401 });
 
     }
 
@@ -176,9 +174,7 @@ async function apiRequest(
     if (response.status === 401) {
         void logout();
 
-        throw new Error(
-            "Сессия закончилась. Выполните вход снова."
-        );
+        throw Object.assign(new Error("Сессия закончилась. Выполните вход снова."), { status: 401 });
 
     }
 
@@ -191,6 +187,7 @@ async function apiRequest(
         );
         error.status = response.status;
         error.outcome = data?.outcome;
+        error.field = data?.field;
         throw error;
 
     }
@@ -269,15 +266,35 @@ async function deleteProperty(
 
 }
 
+function bindApplicationMenu(sidebar, toggle) {
+    function setOpen(open) {
+        sidebar.dataset.menuOpen = String(open);
+        toggle.setAttribute("aria-expanded", String(open));
+    }
+
+    setOpen(false);
+    toggle.addEventListener("click", () => setOpen(sidebar.dataset.menuOpen === "false"));
+    sidebar.addEventListener("keydown", event => {
+        if (event.key === "Escape" && sidebar.dataset.menuOpen === "true") {
+            setOpen(false);
+            toggle.focus();
+        }
+    });
+    document.addEventListener("pointerdown", event => {
+        if (sidebar.dataset.menuOpen === "true" && !sidebar.contains(event.target)) setOpen(false);
+    });
+    return () => setOpen(false);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     const sidebar = document.querySelector(".sidebar");
     const user = getSavedUser();
-    if (!sidebar || !user || sidebar.hasAttribute("data-workspace")) return;
+    const company = user?.role === "MANAGER" && user.company;
+    if (!sidebar) return;
 
     const nav = sidebar.querySelector(".sidebar-nav");
     if (!nav) return;
-    const company = user.role === "MANAGER" && user.company;
-    if (company || user.role === "ADMIN") {
+    if (company || user?.role === "ADMIN") {
         const home = accountHome(user);
         sidebar.querySelectorAll('a[href$="index.html"]').forEach(link => {
             link.href = home;
@@ -285,15 +302,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         if (company) sidebar.querySelector('a[href$="messages.html"]')?.remove();
     }
-    if (user.role !== "ADMIN" && !nav.querySelector('a[href*="access.html"]')) {
-        const link = document.createElement("a");
-        link.href = "/pages/access.html";
-        link.className = "nav-item";
-        link.setAttribute("aria-label", "Доступ");
-        link.title = "Доступ";
-        link.innerHTML = '<span class="nav-icon" aria-hidden="true">◇</span><span>Доступ</span>';
-        nav.append(link);
-    }
+
 });
 
 document.addEventListener(

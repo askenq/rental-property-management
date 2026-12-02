@@ -41,6 +41,7 @@ enum PaymentStatus {
   PENDING
   PAID
   OVERDUE
+  PARTIAL
 }
 
 enum RequestStatus {
@@ -75,8 +76,12 @@ model User {
   passwordHash String?
   role         UserRole
   createdAt    DateTime   @default(now())
+  blockedAt    DateTime?
 
   properties   Property[]
+  managedProperties Property[] @relation("PropertyManager")
+  supportTickets SupportTicket[] @relation("SupportAuthor")
+  handledTickets SupportTicket[] @relation("SupportHandler")
   tenants      Tenant[]
   contracts    Contract[]
   payments     Payment[]
@@ -94,7 +99,7 @@ model User {
   companyId    Int?
   company      ManagementCompany? @relation("CompanyMembers", fields: [companyId], references: [id], onDelete: Restrict)
   workspace    ManagementCompany? @relation("CompanyWorkspace")
-  lockLeaseGrants LockLeaseGrant[]
+  lockLeaseGrants LockLeaseGrant[] @ignore
   sessions     AuthSession[]
 
   @@index([companyId])
@@ -115,6 +120,29 @@ model RequestRateLimit {
   attempts  Int
 
   @@index([expiresAt])
+}
+
+enum SecurityEventType {
+  LOGIN_SUCCEEDED
+  LOGIN_FAILED
+  LOGIN_LIMITED
+  ROLE_CHANGED
+  ACCESS_CHANGED
+  ACCOUNT_BLOCKED
+  ACCOUNT_UNBLOCKED
+  ACCESS_DENIED
+}
+
+model SecurityEvent {
+  id         Int               @id @default(autoincrement())
+  type       SecurityEventType
+  actorId    Int?
+  targetId   Int?
+  propertyId Int?
+  operation  String?
+  createdAt  DateTime          @default(now())
+
+  @@index([type, id])
 }
 
 model ManagementCompany {
@@ -144,7 +172,7 @@ model Property {
 
   contracts   Contract[]
   requests Request[]
-  lockDevice LockDevice?
+  lockDevice LockDevice? @ignore
   rentalListing RentalListing?
 
   createdAt   DateTime        @default(now())
@@ -152,7 +180,12 @@ model Property {
   ownerId     Int
   owner       User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
+  managerId   Int?
+  manager     User?           @relation("PropertyManager", fields: [managerId], references: [id], onDelete: SetNull)
+  expenses    PropertyExpense[]
+
   @@index([ownerId])
+  @@index([managerId])
   @@index([tenantId])
 }
 
@@ -192,7 +225,7 @@ model Tenant {
 
 model Contract {
   id            Int            @id @default(autoincrement())
-  lockLeaseGrant LockLeaseGrant?
+  lockLeaseGrant LockLeaseGrant? @ignore
 
   number        String
 
@@ -252,12 +285,76 @@ model Payment {
 
   contractId  Int
   contract    Contract      @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  receipts    PaymentReceipt[]
 
   @@unique([contractId, dueDate])
   @@index([ownerId])
   @@index([contractId])
   @@index([status])
   @@index([dueDate])
+}
+
+model PaymentReceipt {
+  id            Int       @id @default(autoincrement())
+  paymentId     Int
+  payment       Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amountCents   BigInt
+  receivedOn    DateTime  @db.Date
+  recordedById  Int?
+  requestId     String?   @db.Uuid
+  voidedAt      DateTime?
+  voidedById    Int?
+  createdAt     DateTime  @default(now())
+
+  @@unique([paymentId, requestId])
+  @@index([receivedOn])
+}
+
+enum ExpenseCategory {
+  REPAIR
+  UTILITIES
+  MAINTENANCE
+  TAXES
+  OTHER
+}
+
+model PropertyExpense {
+  id          Int             @id @default(autoincrement())
+  propertyId  Int
+  property    Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  category    ExpenseCategory
+  amountCents BigInt
+  incurredOn  DateTime        @db.Date
+  description String
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  deletedAt   DateTime?
+
+  @@index([propertyId, incurredOn])
+}
+
+enum SupportStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+model SupportTicket {
+  id           Int           @id @default(autoincrement())
+  authorId     Int
+  author       User          @relation("SupportAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  handledById  Int?
+  handledBy    User?         @relation("SupportHandler", fields: [handledById], references: [id], onDelete: SetNull)
+  subject      String
+  description  String
+  status       SupportStatus @default(NEW)
+  response     String        @default("")
+  respondedAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([authorId, id])
+  @@index([status, id])
 }
 
 model Request {
@@ -355,6 +452,8 @@ model LockDevice {
   hardwareReady Boolean     @default(false)
   createdAt   DateTime      @default(now())
   commands    LockCommand[]
+
+  @@ignore
 }
 
 model LockCommand {
@@ -377,6 +476,7 @@ model LockCommand {
 
   @@index([deviceId, createdAt])
   @@index([workspaceOwnerId, deviceId, createdAt, id])
+  @@ignore
 }
 
 
@@ -391,6 +491,7 @@ model LockLeaseGrant {
   inviteExpiresAt DateTime?
 
   @@index([userId, propertyId])
+  @@ignore
 }
 
 enum RentalApplicationStatus {

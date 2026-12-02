@@ -198,7 +198,7 @@ function renderFilteredPayments() {
 
     const filteredPayments = tenantPayments
         .filter(payment => {
-            if (status !== "all" && payment.status !== status) {
+            if (status === "OVERDUE" ? !payment.isOverdue : status !== "all" && payment.status !== status) {
                 return false;
             }
 
@@ -285,6 +285,7 @@ function renderPaymentsTable(payments) {
 
                 <td class="payment-amount">
                     ${formatMoney(payment.amount)}
+                    ${payment.status === "PARTIAL" ? `<small>Осталось ${formatMoney(payment.debt)}</small>` : ""}
                 </td>
 
                 <td>
@@ -292,7 +293,7 @@ function renderPaymentsTable(payments) {
                 </td>
 
                 <td>
-                    ${renderPaymentStatus(payment.status)}
+                    ${renderPaymentStatus(payment.status, payment.isOverdue)}
                 </td>
             </tr>
         `;
@@ -323,7 +324,7 @@ function renderPaymentsMobile(payments) {
                         Договор № ${escapePaymentHtml(contract.number || contract.id || "—")}
                     </strong>
 
-                    ${renderPaymentStatus(payment.status)}
+                    ${renderPaymentStatus(payment.status, payment.isOverdue)}
                 </div>
 
                 <div class="payment-mobile-property">
@@ -348,13 +349,14 @@ function renderPaymentsMobile(payments) {
                 <div class="payment-mobile-amount">
                     ${formatMoney(payment.amount)}
                 </div>
+                ${payment.status === "PARTIAL" ? `<div class="payment-mobile-row"><span>Осталось</span><strong>${formatMoney(payment.debt)}</strong></div>` : ""}
 
             </article>
         `;
     }).join("");
 }
 
-function renderPaymentStatus(status) {
+function renderPaymentStatus(status, overdue) {
     const statuses = {
         PAID: {
             text: "Оплачено",
@@ -363,6 +365,10 @@ function renderPaymentStatus(status) {
         PENDING: {
             text: "Ожидает оплаты",
             className: "pending"
+        },
+        PARTIAL: {
+            text: overdue ? "Частично оплачено, есть просрочка" : "Частично оплачено",
+            className: overdue ? "overdue" : "pending"
         },
         OVERDUE: {
             text: "Просрочено",

@@ -784,90 +784,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function calculateIncome(payments) {
-
-        return payments.reduce(
-
-            (
-                total,
-                payment
-            ) => {
-
-                const status =
-                    String(
-                        payment.status || ""
-                    ).toUpperCase();
-
-
-                const isPaid =
-                    status === "PAID" ||
-                    status === "COMPLETED" ||
-                    status === "SUCCESS";
-
-
-                if (!isPaid) {
-
-                    return total;
-
-                }
-
-
-                return (
-                    total +
-                    Number(
-                        payment.amount || 0
-                    )
-                );
-
-            },
-
-            0
-
-        );
-
+        return payments.reduce((total, payment) => total + Number(payment.received ?? 0), 0);
     }
 
     function calculateDebt(payments) {
-
-        return payments.reduce(
-
-            (
-                total,
-                payment
-            ) => {
-
-                const status =
-                    String(
-                        payment.status || ""
-                    ).toUpperCase();
-
-
-                const isDebt =
-                    status === "UNPAID" ||
-                    status === "PENDING" ||
-                    status === "OVERDUE" ||
-                    status === "DUE";
-
-
-                if (!isDebt) {
-
-                    return total;
-
-                }
-
-
-                return (
-                    total +
-                    Number(
-                        payment.amount || 0
-                    )
-                );
-
-            },
-
-            0
-
-        );
-
+        return payments.reduce((total, payment) => total + Number(payment.debt ?? 0), 0);
     }
 
     function renderPaymentStatistics(
@@ -917,44 +838,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
 
-        let paid = 0;
-
-        let expected = 0;
-
-
-        payments.forEach(
-            payment => {
-
-                const amount =
-                    Number(
-                        payment.amount || 0
-                    );
-
-
-                expected +=
-                    amount;
-
-
-                const status =
-                    String(
-                        payment.status || ""
-                    ).toUpperCase();
-
-
-                if (
-                    status === "PAID" ||
-                    status === "COMPLETED" ||
-                    status === "SUCCESS"
-                ) {
-
-                    paid +=
-                        amount;
-
-                }
-
-            }
-        );
-
+        const paid = calculateIncome(payments);
+        const expected = payments.reduce((total, payment) => total + Number(payment.amount ?? 0), 0);
 
         const percentage =
             expected > 0

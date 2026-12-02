@@ -1,84 +1,25 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Карточка объекта — Rental Manager</title>
-    <link rel="stylesheet" href="/css/global.css">
-    <link rel="stylesheet" href="/css/sidebar.css">
-    <link rel="stylesheet" href="/css/ui.css">
-    <link rel="stylesheet" href="/css/workspaces.css">
-    <script src="/js/theme.js"></script>
-</head>
-<body>
-<a class="workspace-skip" href="#workspace">К содержимому</a>
-<div class="app">
-    <aside class="sidebar" data-workspace="company"></aside>
-    <main id="workspace" class="main-content workspace-main" tabindex="-1">
-        <div class="workspace-flow">
-            <header class="workspace-heading" data-enter>
-                <div>
-                    <a class="workspace-link" href="/pages/properties.html">Все объекты</a>
-                    <h1 id="propertyTitle">Карточка объекта</h1>
-                    <p id="propertyAddress"></p>
-                </div>
-            </header>
+<header class="workspace-heading">
+    <div>
+        <a class="workspace-back" href="/company">← Кабинет компании</a>
+        <h1 id="propertyTitle">Карточка объекта</h1>
+        <p id="propertyAddress" hidden></p>
+    </div>
+    <div class="workspace-actions">
+        <a class="secondary-button workspace-link" href="/pages/properties.html">Все объекты</a>
+        <a class="primary-button workspace-link" id="editCompanyProperty" hidden>Редактировать</a>
+    </div>
+</header>
 
-            <p class="workspace-notice" id="propertyStatus" role="status">Загрузка объекта…</p>
-            <button class="secondary-button" type="button" id="reloadProperty" hidden>Повторить загрузку</button>
-            <section class="workspace-panel" id="propertyDetails" aria-labelledby="propertyHeading" hidden>
-                <header><h2 id="propertyHeading">Сведения об объекте</h2></header>
-                <dl class="workspace-facts">
-                    <div><dt>Тип</dt><dd id="propertyType">—</dd></div>
-                    <div><dt>Статус аренды</dt><dd id="occupancy">—</dd></div>
-                    <div><dt>Площадь</dt><dd id="propertyArea">—</dd></div>
-                    <div><dt>Аренда в месяц</dt><dd id="propertyRent">—</dd></div>
-                </dl>
-            </section>
-
-            <section class="workspace-panel workspace-flow" id="doorSection" aria-labelledby="doorHeading" hidden>
-                <header>
-                    <h2 id="doorHeading">Дверная ручка</h2>
-                    <a class="workspace-link" id="doorSettings" href="/pages/access.html">Настроить ESP32</a>
-                </header>
-                <p class="workspace-notice" id="doorStatus" role="status">Загрузка состояния…</p>
-                <dl class="workspace-facts" id="doorFacts" hidden>
-                    <div><dt>Устройство</dt><dd id="doorName">—</dd></div>
-                    <div><dt>Дверь по датчику</dt><dd id="doorPosition">—</dd></div>
-                    <div><dt>Положение ручки</dt><dd>Неизвестно</dd></div>
-                </dl>
-                <div class="workspace-actions" id="doorActions" hidden>
-                    <button class="primary-button" type="button" id="doorOpen" disabled>Открыть</button>
-                    <button class="secondary-button" type="button" id="doorClose" disabled>Закрыть</button>
-                </div>
-                <p class="workspace-notice" id="commandStatus" role="status"></p>
-                <div id="doorHistory" hidden>
-                    <h3 id="doorHistoryHeading">Журнал команд</h3>
-                    <div class="workspace-scroll">
-                        <table class="workspace-table" id="doorHistoryTable" aria-labelledby="doorHistoryHeading">
-                            <thead><tr><th scope="col">Время</th><th scope="col">Пользователь</th><th scope="col">Команда</th><th scope="col">Результат</th></tr></thead>
-                            <tbody id="doorHistoryRows"></tbody>
-                        </table>
-                    </div>
-                    <p class="workspace-muted" id="doorHistoryEmpty" hidden>Команд пока нет.</p>
-                </div>
-            </section>
-
-            <dialog class="workspace-dialog" id="unlockDialog" aria-labelledby="unlockTitle">
-                <form method="dialog">
-                    <h2 id="unlockTitle">Открыть дверь?</h2>
-                    <p id="unlockProperty"></p>
-                    <div class="workspace-actions">
-                        <button class="secondary-button" value="cancel" autofocus>Отмена</button>
-                        <button class="primary-button" value="open">Подтвердить открытие</button>
-                    </div>
-                </form>
-            </dialog>
-        </div>
-    </main>
-</div>
-<script src="/js/workspace-shell.js"></script>
-<script src="/js/common.js"></script>
-<script src="/js/company-property.js"></script>
-</body>
-</html>
+<section class="workspace-panel" id="propertySection" aria-labelledby="propertyHeading">
+    <header class="workspace-section-heading"><h2 id="propertyHeading">Сведения об объекте</h2></header>
+    <dl class="workspace-facts" data-block-content hidden>
+        <div><dt>Тип</dt><dd id="propertyType">—</dd></div>
+        <div><dt>Статус аренды</dt><dd id="occupancy">—</dd></div>
+        <div><dt>Площадь</dt><dd id="propertyArea">—</dd></div>
+        <div><dt>Аренда в месяц</dt><dd id="propertyRent">—</dd></div>
+    </dl>
+    <div class="workspace-block-state">
+        <p data-block-status role="status">Загрузка объекта…</p>
+        <button class="secondary-button" type="button" data-block-retry hidden>Повторить</button>
+    </div>
+</section>

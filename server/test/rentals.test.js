@@ -162,7 +162,7 @@ test("rental publication, wallet, encrypted PDF and two signatures", { timeout: 
     rateKeys.push(keyForBlocked);
     await db.requestRateLimit.create({ data: { key: keyForBlocked, attempts: 12, expiresAt: new Date(Date.now() + 60000) } });
     const limited = await call(null, "/api/auth/login", { expect: 429, method: "POST", body: { email: blocked, password } });
-    assert.equal(limited.headers.get("retry-after"), "600");
+    assert.equal(limited.headers.get("retry-after"), "900");
     const directory = await call(tenant, "/api/messages/users");
     assert.ok(directory.detail.users.some(user => user.id === owner.id));
     assert.ok(directory.detail.users.every(user => !Object.hasOwn(user, "email")));
@@ -270,12 +270,17 @@ test("rental publication, wallet, encrypted PDF and two signatures", { timeout: 
     assert.equal(pdfDigest((await call(winnerAccount, `${documentPath(winner)}/pdf`)).detail), winnerDraft.digest);
 
     const managedApartment = await makeApartment(workspace, "Квартира в управлении УК");
+    await db.property.update({ where: { id: managedApartment.id }, data: { managerId: manager.id } });
     const managedListing = (await call(manager, `${api}/listings/${managedApartment.id}`, { method: "PUT", body: terms })).detail;
     assert.equal(managedListing.publisher, company.name);
     const managedApplication = (await call(winnerAccount, `${api}/listings/${managedApartment.id}/applications`, { expect: 201,
         method: "POST", body: { revision: managedListing.revision } })).detail;
     await sign(winnerAccount, managedApplication, 200);
     await call(owner, `${documentPath(managedApplication)}/pdf`, { expect: 404 });
+    await db.property.update({ where: { id: managedApartment.id }, data: { managerId: null } });
+    await call(manager, `${documentPath(managedApplication)}/pdf`, { expect: 404 });
+    await sign(manager, managedApplication, 404);
+    await db.property.update({ where: { id: managedApartment.id }, data: { managerId: manager.id } });
     await sign(manager, managedApplication, 200);
     assert.equal(await db.tenant.count({ where: { userId: winnerAccount.id, ownerId: { in: [owner.id, workspace.id] } } }), 2);
 

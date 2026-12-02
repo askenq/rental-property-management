@@ -1,518 +1,261 @@
+import { Router } from "express";
 import { requireRole } from "../auth.js";
-import express from "express";
+import { billedCents, parseCents, parseDateOnly, paymentBalance, rubles, utcDay } from "../finance.js";
+import { contractScope, paymentScope, writePortfolio } from "../portfolio.js";
+import { validId } from "./property-management.js";
 
-export default function createPaymentsRouter(
-    prisma,
-    authenticateToken
-) {
-    const router = express.Router();
+const requestKey = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const dateKey = date => date.toISOString().slice(0, 10);
+const paymentDetails = {
+    receipts: { orderBy: [{ receivedOn: "desc" }, { id: "desc" }] },
+    contract: { select: {
+        id: true, number: true, startDate: true, endDate: true, rent: true, status: true,
+        tenant: { select: { id: true, fullName: true } }, property: { select: { id: true, name: true, address: true } }
+    } }
+};
 
-    function parseId(value) {
-        const id = Number(value);
+function getDueDate(year, month, paymentDay) {
+    const lastDay = new Date(
+        Date.UTC(year, month + 1, 0)
+    ).getUTCDate();
 
-        return Number.isInteger(id) && id > 0
-            ? id
-            : null;
+    return new Date(Date.UTC(
+        year,
+        month,
+        Math.min(paymentDay, lastDay)
+    ));
+}
+
+function getContractSchedule(contract) {
+    const start = new Date(contract.startDate);
+    const end = new Date(contract.endDate);
+
+    if (
+        !Number.isFinite(contract.rent) ||
+        contract.rent < 0 ||
+        Number.isNaN(start.getTime()) ||
+        Number.isNaN(end.getTime()) ||
+        end < start
+    ) {
+        return null;
     }
 
-    function utcDay(date) {
-        return new Date(Date.UTC(
-            date.getUTCFullYear(),
-            date.getUTCMonth(),
-            date.getUTCDate()
-        ));
+    const paymentDay = Number(contract.paymentDay || 1);
+
+    if (
+        !Number.isInteger(paymentDay) ||
+        paymentDay < 1 ||
+        paymentDay > 31
+    ) {
+        return null;
     }
 
-    function dateKey(date) {
-        return [
-            date.getUTCFullYear(),
-            String(date.getUTCMonth() + 1).padStart(2, "0"),
-            String(date.getUTCDate()).padStart(2, "0")
-        ].join("-");
-    }
+    const startDay = utcDay(start);
+    const endDay = utcDay(end);
+    const months = (endDay.getUTCFullYear() - startDay.getUTCFullYear()) * 12 + endDay.getUTCMonth() - startDay.getUTCMonth();
+    if (months > 61) return null;
+    const dates = contract.rentalApplication ? [startDay] : [];
+    const firstScheduledMonth = new Date(Date.UTC(startDay.getUTCFullYear(), startDay.getUTCMonth() + dates.length, 1));
+    let year = firstScheduledMonth.getUTCFullYear();
+    let month = firstScheduledMonth.getUTCMonth();
 
-    function getDueDate(year, month, paymentDay) {
-        const lastDay = new Date(
-            Date.UTC(year, month + 1, 0)
-        ).getUTCDate();
+    const lastYear = endDay.getUTCFullYear();
+    const lastMonth = endDay.getUTCMonth();
 
-        return new Date(Date.UTC(
+    while (
+        year < lastYear ||
+        (year === lastYear && month <= lastMonth)
+    ) {
+        const dueDate = getDueDate(
             year,
             month,
-            Math.min(paymentDay, lastDay)
-        ));
-    }
-
-    function getContractSchedule(contract) {
-        const start = new Date(contract.startDate);
-        const end = new Date(contract.endDate);
+            paymentDay
+        );
 
         if (
-            !Number.isFinite(contract.rent) ||
-            contract.rent < 0 ||
-            Number.isNaN(start.getTime()) ||
-            Number.isNaN(end.getTime()) ||
-            end < start
+            dueDate >= startDay &&
+            dueDate <= endDay
         ) {
-            return null;
+            dates.push(dueDate);
         }
 
-        const paymentDay = Number(contract.paymentDay || 1);
+        month++;
 
-        if (
-            !Number.isInteger(paymentDay) ||
-            paymentDay < 1 ||
-            paymentDay > 31
-        ) {
-            return null;
+        if (month > 11) {
+            month = 0;
+            year++;
         }
-
-        const startDay = utcDay(start);
-        const endDay = utcDay(end);
-        const months = (endDay.getUTCFullYear() - startDay.getUTCFullYear()) * 12 + endDay.getUTCMonth() - startDay.getUTCMonth();
-        if (months > 61) return null;
-        const dates = contract.rentalApplication ? [startDay] : [];
-        const firstScheduledMonth = new Date(Date.UTC(startDay.getUTCFullYear(), startDay.getUTCMonth() + dates.length, 1));
-        let year = firstScheduledMonth.getUTCFullYear();
-        let month = firstScheduledMonth.getUTCMonth();
-
-        const lastYear = endDay.getUTCFullYear();
-        const lastMonth = endDay.getUTCMonth();
-
-        while (
-            year < lastYear ||
-            (year === lastYear && month <= lastMonth)
-        ) {
-            const dueDate = getDueDate(
-                year,
-                month,
-                paymentDay
-            );
-
-            if (
-                dueDate >= startDay &&
-                dueDate <= endDay
-            ) {
-                dates.push(dueDate);
-            }
-
-            month++;
-
-            if (month > 11) {
-                month = 0;
-                year++;
-            }
-        }
-
-        return dates;
     }
 
-    async function refreshOverdue(ownerId) {
-        const today = utcDay(new Date());
+    return dates;
+}
 
-        await prisma.payment.updateMany({
-            where: {
-                ownerId,
-                status: "PENDING",
-                dueDate: {
-                    lt: today
-                }
-            },
-            data: {
-                status: "OVERDUE"
-            }
+function publicPayment(payment, balance = paymentBalance(payment)) {
+    const { receipts, ...fields } = payment;
+    return {
+        ...fields, status: balance.status, amount: rubles(balance.accrued), received: rubles(balance.received),
+        debt: rubles(balance.debt), isOverdue: balance.isOverdue,
+        receipts: receipts.map(receipt => ({
+            id: receipt.id, amount: rubles(receipt.amountCents), receivedOn: receipt.receivedOn, voidedAt: receipt.voidedAt
+        }))
+    };
+}
+
+async function lockPayment(db, account, id) {
+    const where = { id, ...paymentScope(account) };
+    if (!await db.payment.findFirst({ where, select: { id: true } })) return null;
+    await db.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${id} FOR UPDATE`;
+    return db.payment.findFirst({ where, include: paymentDetails });
+}
+
+async function saveBalance(db, payment) {
+    const current = await db.payment.findUniqueOrThrow({ where: { id: payment.id }, include: paymentDetails });
+    const balance = paymentBalance(current);
+    const paidAt = balance.status === "PAID" ? current.receipts.find(receipt => !receipt.voidedAt)?.receivedOn ?? current.paidAt : null;
+    await db.payment.update({ where: { id: payment.id }, data: { status: balance.status, paidAt } });
+    return publicPayment({ ...current, paidAt }, balance);
+}
+
+export default function createPaymentsRouter(prisma, auth) {
+    const router = Router();
+    const portfolio = requireRole("OWNER", "MANAGER");
+    router.use(auth.authenticateToken);
+
+    router.get("/", requireRole("OWNER", "MANAGER", "TENANT"), async (req, res) => {
+        const { user } = req;
+        const where = user.role === "TENANT" ? { contract: { tenant: { userId: user.id } } } : paymentScope(user);
+        const payments = await prisma.payment.findMany({ where, include: paymentDetails, orderBy: [{ dueDate: "desc" }, { id: "desc" }] });
+        const today = utcDay();
+        let paid = 0n;
+        let debt = 0n;
+        let overdue = 0n;
+        const summary = { paidCount: 0, pendingCount: 0, overdueCount: 0, partialCount: 0, totalCount: payments.length };
+        const items = payments.map(payment => {
+            const balance = paymentBalance(payment, today);
+            paid += balance.received;
+            debt += balance.debt;
+            if (balance.status === "PAID") summary.paidCount++;
+            else if (balance.isOverdue) {
+                overdue += balance.debt;
+                summary.overdueCount++;
+            } else summary.pendingCount++;
+            if (balance.status === "PARTIAL") summary.partialCount++;
+            return publicPayment(payment, balance);
         });
+        return res.json({ payments: items, summary: { ...summary, paid: rubles(paid), debt: rubles(debt), overdue: rubles(overdue) } });
+    });
 
-        await prisma.payment.updateMany({
-            where: {
-                ownerId,
-                status: "OVERDUE",
-                dueDate: {
-                    gte: today
-                }
-            },
-            data: {
-                status: "PENDING"
-            }
+    router.post("/generate", portfolio, writePortfolio(prisma, auth, async (req, res, db) => {
+        const contracts = await db.contract.findMany({
+            where: { ...contractScope(req.user), status: "ACTIVE" },
+            select: { id: true, ownerId: true, rent: true, startDate: true, endDate: true, paymentDay: true,
+                rentalApplication: { select: { id: true } } }
         });
-    }
-
-    
-router.get(
-    "/",
-    authenticateToken,
-    async (req, res) => {
-        try {
-            let payments;
-
-            if (req.user.role === "TENANT") {
-                const contracts = await prisma.contract.findMany({ where: { tenant: { userId: req.user.id } }, select: { id: true } });
-                const contractIds = contracts.map(contract => contract.id);
-
-                if (contractIds.length) {
-                    const today = utcDay(new Date());
-
-                    await prisma.payment.updateMany({
-                        where: {
-                            contractId: {
-                                in: contractIds
-                            },
-                            status: "PENDING",
-                            dueDate: {
-                                lt: today
-                            }
-                        },
-                        data: {
-                            status: "OVERDUE"
-                        }
-                    });
-
-                    await prisma.payment.updateMany({
-                        where: {
-                            contractId: {
-                                in: contractIds
-                            },
-                            status: "OVERDUE",
-                            dueDate: {
-                                gte: today
-                            }
-                        },
-                        data: {
-                            status: "PENDING"
-                        }
-                    });
-                }
-
-                payments = await prisma.payment.findMany({
-                    where: {
-                        contractId: {
-                            in: contractIds
-                        }
-                    },
-                    include: {
-                        contract: {
-                            select: {
-                                id: true,
-                                number: true,
-                                startDate: true,
-                                endDate: true,
-                                rent: true,
-                                status: true,
-                                tenant: {
-                                    select: {
-                                        id: true,
-                                        fullName: true
-                                    }
-                                },
-                                property: {
-                                    select: {
-                                        id: true,
-                                        name: true,
-                                        address: true
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    orderBy: [
-                        { dueDate: "desc" },
-                        { id: "desc" }
-                    ]
-                });
-            } else if (
-                ["OWNER", "MANAGER"].includes(req.user.role)
-            ) {
-                const ownerId = req.workspaceOwnerId;
-
-                await refreshOverdue(ownerId);
-
-                payments = await prisma.payment.findMany({
-                    where: {
-                        ownerId
-                    },
-                    include: {
-                        contract: {
-                            select: {
-                                id: true,
-                                number: true,
-                                startDate: true,
-                                endDate: true,
-                                rent: true,
-                                status: true,
-                                tenant: {
-                                    select: {
-                                        id: true,
-                                        fullName: true
-                                    }
-                                },
-                                property: {
-                                    select: {
-                                        id: true,
-                                        name: true,
-                                        address: true
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    orderBy: [
-                        { dueDate: "desc" },
-                        { id: "desc" }
-                    ]
-                });
-            } else {
-                return res.status(403).json({
-                    message: "Недостаточно прав для просмотра платежей"
-                });
+        let createdCount = 0;
+        let skippedCount = 0;
+        let removedCount = 0;
+        let preservedPaidCount = 0;
+        let invalidContracts = 0;
+        const today = utcDay();
+        for (const contract of contracts) {
+            const schedule = getContractSchedule(contract);
+            if (!schedule) {
+                invalidContracts++;
+                continue;
             }
 
-            const summary = payments.reduce(
-                (result, payment) => {
-                    const amount = Number(payment.amount) || 0;
-
-                    if (payment.status === "PAID") {
-                        result.paid += amount;
-                        result.paidCount++;
-                    } else {
-                        result.debt += amount;
-
-                        if (payment.status === "OVERDUE") {
-                            result.overdue += amount;
-                            result.overdueCount++;
-                        } else {
-                            result.pendingCount++;
-                        }
-                    }
-
-                    return result;
-                },
-                {
-                    paid: 0,
-                    debt: 0,
-                    overdue: 0,
-                    paidCount: 0,
-                    overdueCount: 0,
-                    pendingCount: 0,
-                    totalCount: payments.length
-                }
-            );
-
-            return res.json({
-                payments,
-                summary
+            const existing = await db.payment.findMany({
+                where: { ownerId: contract.ownerId, contractId: contract.id },
+                select: { id: true, status: true, dueDate: true, _count: { select: { receipts: true } } }
             });
-        } catch (error) {
-            console.error(
-                "Ошибка получения платежей:",
-                error
-            );
+            const existingKeys = new Set(existing.map(payment => dateKey(payment.dueDate)));
+            const desiredDates = new Set(schedule.map(dateKey));
+            const missing = schedule.filter(dueDate => !existingKeys.has(dateKey(dueDate)));
+            const created = await db.payment.createMany({ data: missing.map(dueDate => ({
+                amount: contract.rent, dueDate, status: dueDate < today ? "OVERDUE" : "PENDING", ownerId: contract.ownerId, contractId: contract.id
+            })), skipDuplicates: true });
+            createdCount += created.count;
+            skippedCount += schedule.length - created.count;
 
-            return res.status(500).json({
-                message: "Не удалось загрузить платежи"
+            for (const payment of existing) {
+                if (desiredDates.has(dateKey(payment.dueDate))) continue;
+                if (payment.status === "PAID" || payment._count.receipts) {
+                    preservedPaidCount++;
+                    continue;
+                }
+                const deleted = await db.payment.deleteMany({
+                    where: { id: payment.id, status: { notIn: ["PAID", "PARTIAL"] }, receipts: { none: {} } }
+                });
+                removedCount += deleted.count;
+            }
+        }
+
+        return res.json({
+            message: "Синхронизация графика завершена", contractsProcessed: contracts.length,
+            paymentsTotal: await db.payment.count({ where: paymentScope(req.user) }),
+            createdCount, skippedCount, removedCount, preservedPaidCount, invalidContracts
+        });
+    }));
+
+    router.post("/:id/receipts", portfolio, writePortfolio(prisma, auth, async (req, res, db) => {
+        const id = Number(req.params.id);
+        const { amount, receivedOn, requestId } = req.body ?? {};
+        if (!validId(id) || typeof requestId !== "string" || !requestKey.test(requestId)) {
+            return res.status(400).json({ message: "Некорректный запрос оплаты" });
+        }
+        const amountCents = parseCents(amount);
+        if (!amountCents) return res.status(400).json({ field: "amount", message: "Укажите положительную сумму с точностью до копейки" });
+        const date = parseDateOnly(receivedOn);
+        if (!date || date > utcDay()) return res.status(400).json({ field: "receivedOn", message: "Укажите дату получения без будущей даты" });
+
+        const payment = await lockPayment(db, req.user, id);
+        if (!payment) return res.status(404).json({ message: "Платёж не найден" });
+        const previous = payment.receipts.find(receipt => receipt.requestId === requestId.toLowerCase());
+        if (previous) {
+            if (previous.amountCents !== amountCents || +previous.receivedOn !== +date) {
+                return res.status(409).json({ message: "Повторный запрос содержит другую сумму или дату" });
+            }
+            return res.json({ payment: publicPayment(payment) });
+        }
+        if (amountCents > paymentBalance(payment).debt) {
+            return res.status(400).json({ field: "amount", message: "Сумма превышает остаток по начислению" });
+        }
+        await db.paymentReceipt.create({ data: { paymentId: id, amountCents, receivedOn: date, requestId, recordedById: req.user.id } });
+        return res.status(201).json({ payment: await saveBalance(db, payment) });
+    }));
+
+    router.delete("/:id/receipts/:receiptId", portfolio, writePortfolio(prisma, auth, async (req, res, db) => {
+        const id = Number(req.params.id);
+        const receiptId = Number(req.params.receiptId);
+        if (!validId(id) || !validId(receiptId)) return res.status(400).json({ message: "Некорректный номер оплаты" });
+        const payment = await lockPayment(db, req.user, id);
+        if (!payment?.receipts.some(receipt => receipt.id === receiptId)) return res.status(404).json({ message: "Оплата не найдена" });
+        await db.paymentReceipt.updateMany({
+            where: { id: receiptId, paymentId: id, voidedAt: null },
+            data: { voidedAt: new Date(), voidedById: req.user.id }
+        });
+        return res.json({ payment: await saveBalance(db, payment) });
+    }));
+
+    router.patch("/:id/status", portfolio, writePortfolio(prisma, auth, async (req, res, db) => {
+        const id = Number(req.params.id);
+        const { status } = req.body ?? {};
+        if (!validId(id) || !["PAID", "PENDING"].includes(status)) return res.status(400).json({ message: "Некорректный платёж или статус" });
+        const payment = await lockPayment(db, req.user, id);
+        if (!payment) return res.status(404).json({ message: "Платёж не найден" });
+        if (status === "PAID") {
+            const { debt } = paymentBalance(payment);
+            if (debt > 0n) await db.paymentReceipt.create({ data: {
+                paymentId: id, amountCents: debt, receivedOn: utcDay(), recordedById: req.user.id
+            } });
+            if (billedCents(payment) === 0n) await db.payment.update({ where: { id }, data: { status: "PAID", paidAt: new Date() } });
+        } else {
+            await db.paymentReceipt.updateMany({
+                where: { paymentId: id, voidedAt: null }, data: { voidedAt: new Date(), voidedById: req.user.id }
             });
+            await db.payment.update({ where: { id }, data: { status: "PENDING", paidAt: null } });
         }
-    }
-);
-
-
-    router.post(
-        "/generate",
-        authenticateToken,
-        requireRole("OWNER", "MANAGER"),
-        async (req, res) => {
-            try {
-                const ownerId = req.workspaceOwnerId;
-
-                const contracts = await prisma.contract.findMany({
-                    where: {
-                        ownerId,
-                        status: "ACTIVE"
-                    },
-                    select: {
-                        id: true,
-                        number: true,
-                        rent: true,
-                        startDate: true,
-                        endDate: true,
-                        paymentDay: true,
-                        rentalApplication: { select: { id: true } }
-                    }
-                });
-
-                let createdCount = 0;
-                let skippedCount = 0;
-                let removedCount = 0;
-                let preservedPaidCount = 0;
-                let invalidContracts = 0;
-
-                for (const contract of contracts) {
-                    const schedule = getContractSchedule(contract);
-
-                    if (!schedule) {
-                        invalidContracts++;
-                        continue;
-                    }
-
-                    const desiredDates = new Set(
-                        schedule.map(dateKey)
-                    );
-
-                    await prisma.$transaction(async tx => {
-                        const existing = await tx.payment.findMany({
-                            where: {
-                                ownerId,
-                                contractId: contract.id
-                            },
-                            orderBy: {
-                                dueDate: "asc"
-                            }
-                        });
-
-                        const existingKeys = new Set(
-                            existing.map(payment =>
-                                dateKey(utcDay(new Date(payment.dueDate)))
-                            )
-                        );
-
-                        const today = utcDay(new Date());
-                        const missing = schedule.filter(dueDate => !existingKeys.has(dateKey(dueDate)));
-                        const created = await tx.payment.createMany({ data: missing.map(dueDate => ({
-                            amount: contract.rent, dueDate, status: dueDate < today ? "OVERDUE" : "PENDING", ownerId, contractId: contract.id
-                        })), skipDuplicates: true });
-                        createdCount += created.count;
-                        skippedCount += schedule.length - created.count;
-
-                        for (const payment of existing) {
-                            const key = dateKey(
-                                utcDay(new Date(payment.dueDate))
-                            );
-
-                            if (desiredDates.has(key)) {
-                                continue;
-                            }
-
-                            if (payment.status === "PAID") {
-                                preservedPaidCount++;
-                                continue;
-                            }
-
-                            const deleted = await tx.payment.deleteMany({ where: { id: payment.id, ownerId, status: { not: "PAID" } } });
-                            removedCount += deleted.count;
-                        }
-                    });
-                }
-
-                await refreshOverdue(ownerId);
-
-                const paymentsTotal = await prisma.payment.count({
-                    where: {
-                        ownerId
-                    }
-                });
-
-                res.json({
-                    message: "Синхронизация графика завершена",
-                    contractsProcessed: contracts.length,
-                    paymentsTotal,
-                    createdCount,
-                    skippedCount,
-                    removedCount,
-                    preservedPaidCount,
-                    invalidContracts
-                });
-            } catch (error) {
-                console.error(
-                    "Ошибка генерации платежей:",
-                    error
-                );
-
-                res.status(500).json({
-                    message: "Не удалось синхронизировать график платежей"
-                });
-            }
-        }
-    );
-
-    router.patch(
-        "/:id/status",
-        authenticateToken,
-        requireRole("OWNER", "MANAGER"),
-        async (req, res) => {
-            try {
-                const id = parseId(req.params.id);
-
-                if (!id) {
-                    return res.status(400).json({
-                        message: "Некорректный ID платежа"
-                    });
-                }
-
-                const { status } = req.body;
-
-                if (!["PAID", "PENDING"].includes(status)) {
-                    return res.status(400).json({
-                        message: "Допустимые статусы: PAID, PENDING"
-                    });
-                }
-
-                const ownerId = req.workspaceOwnerId;
-
-                const existingPayment =
-                    await prisma.payment.findFirst({
-                        where: {
-                            id,
-                            ownerId
-                        }
-                    });
-
-                if (!existingPayment) {
-                    return res.status(404).json({
-                        message: "Платёж не найден"
-                    });
-                }
-
-                const today = utcDay(new Date());
-                const dueDate = utcDay(
-                    new Date(existingPayment.dueDate)
-                );
-
-                const payment = await prisma.payment.update({
-                    where: {
-                        id
-                    },
-                    data: {
-                        status:
-                            status === "PAID"
-                                ? "PAID"
-                                : dueDate < today
-                                    ? "OVERDUE"
-                                    : "PENDING",
-                        paidAt:
-                            status === "PAID"
-                                ? new Date()
-                                : null
-                    }
-                });
-
-                res.json({
-                    message:
-                        status === "PAID"
-                            ? "Платёж отмечен как оплаченный"
-                            : "Статус платежа обновлён",
-                    payment
-                });
-            } catch (error) {
-                console.error(
-                    "Ошибка изменения платежа:",
-                    error
-                );
-
-                res.status(500).json({
-                    message: "Не удалось изменить платёж"
-                });
-            }
-        }
-    );
-
+        return res.json({ message: "Статус платежа обновлён", payment: await saveBalance(db, payment) });
+    }));
     return router;
 }

@@ -5,6 +5,7 @@ import { rateKey } from "../rate-limit.js";
 
 const roles = new Set(["OWNER", "MANAGER", "TENANT"]);
 const windowMs = 10 * 60 * 1000;
+const loginWindowMs = 15 * 60 * 1000;
 const dummyHash = bcrypt.hashSync("unused-account-password", 10);
 const invalidLogin = { message: "Неверный email или пароль" };
 
@@ -25,14 +26,18 @@ export default function createAccountsRouter(prisma, auth, limiter) {
         next();
     });
 
-    async function startSession(req, res, account, status, message) {
-        const token = await auth.createSession(account);
+    async function startSession(req, res, account, status, message, login = false) {
+        const token = await auth.createSession(account, login);
+        if (!token) {
+            if (login) await prisma.securityEvent.create({ data: { type: "LOGIN_FAILED", targetId: account.id } });
+            return res.status(401).json(invalidLogin);
+        }
         auth.setPageSession(req, res, token);
         res.status(status).json({ message, user: publicAccount(account), token });
     }
 
-    function limitResponse(res) {
-        return res.set("Retry-After", String(windowMs / 1000)).status(429).json({ message: "Слишком много попыток. Повторите через 10 минут." });
+    function limitResponse(res, duration = windowMs) {
+        return res.set("Retry-After", String(duration / 1000)).status(429).json({ message: "Слишком много попыток. Повторите позже." });
     }
 
     router.post("/register", async (req, res) => {
@@ -59,20 +64,26 @@ export default function createAccountsRouter(prisma, auth, limiter) {
         const { email, password } = req.body ?? {};
         const normalizedEmail = normalizeEmail(email);
         if (!normalizedEmail || typeof password !== "string" || !password || Buffer.byteLength(password, "utf8") > 1024) {
+            await prisma.securityEvent.create({ data: { type: "LOGIN_FAILED" } });
             return res.status(400).json({ message: "Введите действительные email и пароль" });
         }
         await limiter.cleanup();
-        const ipSlot = await limiter.take(rateKey("login-ip", req.ip), 60, windowMs);
-        if (!ipSlot) return limitResponse(res);
-        const accountSlot = await limiter.take(rateKey("login-account", normalizedEmail), 12, windowMs);
-        if (!accountSlot) return limitResponse(res);
+        const ipSlot = await limiter.take(rateKey("login-ip", req.ip), 60, loginWindowMs);
+        const accountSlot = ipSlot && await limiter.take(rateKey("login-account", normalizedEmail), 5, loginWindowMs);
+        if (!accountSlot) {
+            await prisma.securityEvent.create({ data: { type: "LOGIN_LIMITED" } });
+            return limitResponse(res, loginWindowMs);
+        }
         const account = await prisma.user.findUnique({ where: { email: normalizedEmail, workspace: null },
             select: { ...accountSelect, passwordHash: true } });
         const matched = await bcrypt.compare(password, account?.passwordHash || dummyHash);
-        if (!account?.passwordHash || !matched) return res.status(401).json(invalidLogin);
+        if (!account?.passwordHash || !matched || account.blockedAt) {
+            await prisma.securityEvent.create({ data: { type: "LOGIN_FAILED", targetId: account?.id } });
+            return res.status(401).json(invalidLogin);
+        }
         await Promise.all([limiter.release(ipSlot), limiter.release(accountSlot)]);
         const { passwordHash, ...profile } = account;
-        await startSession(req, res, profile, 200, "Вход выполнен успешно");
+        await startSession(req, res, profile, 200, "Вход выполнен успешно", true);
     });
 
     router.post("/logout", async (req, res) => {

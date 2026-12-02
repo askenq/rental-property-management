@@ -1,0 +1,76 @@
+<header class="workspace-heading">
+    <h1>Расходы</h1>
+    <button class="primary-button" type="button" id="newExpense" disabled>Добавить расход</button>
+</header>
+
+<p class="workspace-notice workspace-feedback" id="expenseNotice" data-kind="success" role="status"></p>
+
+<section class="workspace-panel" id="expenseSection" aria-labelledby="expenseListTitle">
+    <header class="workspace-section-heading">
+        <h2 id="expenseListTitle">Учёт расходов</h2>
+        <span id="expenseTotal" role="status"></span>
+    </header>
+    <form class="workspace-filters" id="expenseFilters">
+        <label class="workspace-field">Объект
+            <select name="propertyId" id="filterExpenseProperty"><option value="">Все объекты</option></select>
+        </label>
+        <label class="workspace-field">Категория
+            <select name="category" id="filterExpenseCategory"><option value="">Все категории</option></select>
+        </label>
+        <label class="workspace-field">С даты<input name="from" type="date"></label>
+        <label class="workspace-field">По дату<input name="to" type="date"></label>
+        <button class="secondary-button" type="submit">Применить</button>
+        <button class="secondary-button" type="reset">Сбросить</button>
+    </form>
+    <p class="workspace-notice workspace-filter-feedback" id="expenseFilterError" data-kind="error" role="alert"></p>
+    <div data-block-content hidden>
+        <div class="workspace-scroll" id="expenseScroll" role="region" aria-label="Таблица расходов" tabindex="0">
+            <table class="workspace-table">
+                <thead><tr><th scope="col">Расход</th><th class="workspace-desktop-cell" scope="col">Объект и дата</th><th scope="col">Сумма и действия</th></tr></thead>
+                <tbody id="expenseRows"></tbody>
+            </table>
+        </div>
+        <p class="workspace-empty" id="noExpenses" hidden></p>
+        <div class="workspace-actions workspace-pagination" id="expensePages" hidden>
+            <button type="button" class="secondary-button" id="previousExpenses">Назад</button>
+            <span id="expensePage"></span>
+            <button type="button" class="secondary-button" id="nextExpenses">Далее</button>
+        </div>
+    </div>
+    <div class="workspace-block-state">
+        <p data-block-status role="status">Загрузка расходов…</p>
+        <button class="secondary-button" type="button" data-block-retry hidden>Повторить</button>
+    </div>
+</section>
+
+<dialog class="workspace-dialog" id="expenseDialog" aria-labelledby="expenseDialogTitle">
+    <form id="expenseForm" novalidate>
+        <h2 id="expenseDialogTitle">Добавить расход</h2>
+        <label class="workspace-field">Объект
+            <select name="propertyId" id="expenseProperty" aria-describedby="expensePropertyError"></select>
+            <span class="workspace-field-error" data-field-error="propertyId" id="expensePropertyError" role="alert"></span>
+        </label>
+        <label class="workspace-field">Категория
+            <select name="category" id="expenseCategory" aria-describedby="expenseCategoryError"></select>
+            <span class="workspace-field-error" data-field-error="category" id="expenseCategoryError" role="alert"></span>
+        </label>
+        <label class="workspace-field">Сумма, ₽
+            <input name="amount" inputmode="decimal" maxlength="12" aria-describedby="expenseAmountError">
+            <span class="workspace-field-error" data-field-error="amount" id="expenseAmountError" role="alert"></span>
+        </label>
+        <label class="workspace-field">Дата
+            <input name="incurredOn" type="date" aria-describedby="expenseDateError">
+            <span class="workspace-field-error" data-field-error="incurredOn" id="expenseDateError" role="alert"></span>
+        </label>
+        <label class="workspace-field">Описание
+            <textarea name="description" rows="3" maxlength="500" aria-describedby="expenseDescriptionError"></textarea>
+            <span class="workspace-field-error" data-field-error="description" id="expenseDescriptionError" role="alert"></span>
+        </label>
+        <p class="workspace-notice" data-form-error data-kind="error" role="alert"></p>
+        <div class="workspace-actions">
+            <button class="secondary-button" type="button" id="removeExpense" hidden>Удалить</button>
+            <button class="secondary-button" type="button" id="closeExpense">Отмена</button>
+            <button class="primary-button" type="submit">Сохранить</button>
+        </div>
+    </form>
+</dialog>

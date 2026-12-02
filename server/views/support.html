@@ -1,0 +1,52 @@
+<header class="workspace-heading">
+    <h1>Поддержка</h1>
+</header>
+
+<section class="workspace-panel" aria-labelledby="supportFormTitle">
+    <header class="workspace-section-heading"><h2 id="supportFormTitle">Новое обращение</h2></header>
+    <form class="workspace-form" id="submitSupport" novalidate>
+        <label class="workspace-field">Тема
+            <input name="subject" maxlength="120" aria-describedby="ticketSubjectError">
+            <span class="workspace-field-error" id="ticketSubjectError" data-field-error="subject" role="alert"></span>
+        </label>
+        <label class="workspace-field">Описание вопроса
+            <textarea name="description" maxlength="4000" rows="4" aria-describedby="ticketDescriptionError"></textarea>
+            <span class="workspace-field-error" id="ticketDescriptionError" data-field-error="description" role="alert"></span>
+        </label>
+        <p class="workspace-notice" data-form-error data-kind="error" role="alert"></p>
+        <p class="workspace-notice" id="supportNotice" data-kind="success" role="status"></p>
+        <div><button class="primary-button" type="submit">Отправить</button></div>
+    </form>
+</section>
+
+<section class="workspace-panel" id="mySupportSection" aria-labelledby="mySupportTitle">
+    <header class="workspace-section-heading">
+        <h2 id="mySupportTitle">Мои обращения</h2>
+        <button class="secondary-button" type="button" id="refreshMySupport">Обновить</button>
+    </header>
+    <div data-block-content hidden>
+        <div class="workspace-scroll" id="mySupportScroll" role="region" aria-label="Мои обращения" tabindex="0">
+            <table class="workspace-table">
+                <thead><tr><th scope="col">Обращение</th><th scope="col">Статус</th></tr></thead>
+                <tbody id="mySupportRows"></tbody>
+            </table>
+        </div>
+        <p class="workspace-empty" id="noMySupport" hidden>Обращений пока нет.</p>
+        <div class="workspace-actions workspace-pagination">
+            <button class="secondary-button" id="newerMySupport" type="button" hidden>Новее</button>
+            <button class="secondary-button" id="olderMySupport" type="button" hidden>Старее</button>
+        </div>
+    </div>
+    <div class="workspace-block-state">
+        <p data-block-status role="status">Загрузка обращений…</p>
+        <button class="secondary-button" type="button" data-block-retry hidden>Повторить</button>
+    </div>
+</section>
+
+<dialog class="workspace-dialog" id="myTicketDialog" aria-labelledby="myTicketTitle">
+    <h2 class="workspace-text" id="myTicketTitle"></h2>
+    <p class="workspace-text" id="myTicketDescription"></p>
+    <h3>Ответ поддержки</h3>
+    <p class="workspace-text" id="myTicketResponse"></p>
+    <form method="dialog"><button class="secondary-button" type="submit">Закрыть</button></form>
+</dialog>

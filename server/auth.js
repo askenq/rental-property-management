@@ -13,20 +13,13 @@ export const accountSelect = {
     email: true,
     role: true,
     createdAt: true,
-    company: { select: { id: true, name: true, workspaceOwnerId: true } }
+    blockedAt: true,
+    company: { select: { id: true, name: true } }
 };
 
 export function publicAccount(account) {
     const { company, ...profile } = account;
     return { ...profile, company: company && { id: company.id, name: company.name } };
-}
-
-export function canManagePortfolio(account) {
-    return account.role === "OWNER" || account.role === "MANAGER";
-}
-
-export function workspaceOwnerId(account) {
-    return canManagePortfolio(account) ? account.company?.workspaceOwnerId ?? account.id : null;
 }
 
 export function requireRole(...roles) {
@@ -45,6 +38,8 @@ export function requireCompany(req, res, next) {
 
 export function createAuth(prisma, secret) {
     const cookieOptions = req => ({ httpOnly: true, sameSite: "lax", secure: req.secure, path: "/" });
+    const matchesAccount = (account, claims) => account && !account.blockedAt
+        && account.role === claims.role && (account.company?.id ?? null) === (claims.companyId ?? null);
 
     function sessionClaims(token) {
         if (!token) return null;
@@ -65,17 +60,23 @@ export function createAuth(prisma, secret) {
             select: { user: { select: accountSelect } }
         });
         const account = session?.user;
-        return account?.role === claims.role && (account.company?.id ?? null) === (claims.companyId ?? null) ? account : null;
+        return matchesAccount(account, claims) ? account : null;
     }
 
     return {
-        async createSession(account) {
+        async createSession(account, login = false) {
             const now = new Date();
             const expiresAt = new Date(+now + sessionAge);
-            const [, session] = await prisma.$transaction([
-                prisma.authSession.deleteMany({ where: { userId: account.id, expiresAt: { lte: now } } }),
-                prisma.authSession.create({ data: { userId: account.id, expiresAt }, select: { id: true } })
-            ]);
+            const session = await prisma.$transaction(async tx => {
+                await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${account.id} FOR SHARE`;
+                const current = await tx.user.findFirst({ where: { id: account.id, workspace: null }, select: accountSelect });
+                if (!matchesAccount(current, { role: account.role, companyId: account.company?.id })) return null;
+                await tx.authSession.deleteMany({ where: { userId: account.id, expiresAt: { lte: now } } });
+                const created = await tx.authSession.create({ data: { userId: account.id, expiresAt }, select: { id: true } });
+                if (login) await tx.securityEvent.create({ data: { type: "LOGIN_SUCCEEDED", actorId: account.id } });
+                return created;
+            });
+            if (!session) return null;
             return jwt.sign({
                 userId: account.id,
                 role: account.role,
@@ -87,7 +88,6 @@ export function createAuth(prisma, secret) {
             const account = await readAccount(bearerToken(req));
             if (!account) return res.status(401).json({ message: "Выполните вход в систему" });
             req.user = { ...account, userId: account.id };
-            req.workspaceOwnerId = workspaceOwnerId(account);
             next();
         },
         async lockSession(req, tx) {
@@ -103,7 +103,7 @@ export function createAuth(prisma, secret) {
                 select: { user: { select: { ...accountSelect, passwordHash: true, rentalSigningFingerprint: true } } }
             });
             const account = session?.user;
-            return account?.role === claims.role && (account.company?.id ?? null) === (claims.companyId ?? null) ? account : null;
+            return matchesAccount(account, claims) ? account : null;
         },
         pageAccount(req) {
             return readAccount(pageToken(req));

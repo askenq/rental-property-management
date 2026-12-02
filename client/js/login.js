@@ -25,9 +25,10 @@ loginForm.addEventListener("submit", async event => {
         const home = accountHome(data.user);
         const next = new URLSearchParams(location.search).get("next");
         const companyPage = /^\/company(?:\/properties\/\d+)?\/?$/i.test(next ?? "");
+        const portfolioPage = /^\/pages\/(properties|tenants|contracts|payments|requests|analytics)\.html$/i.test(next ?? "");
         const canContinue = (home === "/admin" && /^\/admin\/?$/i.test(next ?? ""))
             || (data.user.role === "TENANT" && next === "/tenant/rentals")
-            || (["OWNER", "MANAGER"].includes(data.user.role) && next === "/rentals/manage")
+            || (["OWNER", "MANAGER"].includes(data.user.role) && (next === "/rentals/manage" || portfolioPage))
             || (home === "/company" && companyPage);
         location.assign(canContinue ? next : home);
     } catch (error) {

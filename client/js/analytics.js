@@ -212,6 +212,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setText("currentMonthReceived", money(summary.currentMonthReceived));
         setText("currentMonthAccrued", money(summary.currentMonthAccrued));
+        setText("analyticsExpenses", money(summary.expenses));
+        setText("analyticsFinancialResult", money(summary.financialResult));
         setText("requestsTotal", number(summary.requestsTotal));
         setText("requestsOpen", number(summary.requestsOpen));
         setText("requestsCompleted", number(summary.requestsCompleted));
@@ -571,7 +573,10 @@ document.addEventListener("DOMContentLoaded", () => {
                         </span>
                     </td>
                     <td>${escapeHtml(money(property.accrued))}</td>
-                    <td class="amount-positive">${escapeHtml(money(property.received))}</td>
+                    <td class="amount-positive">${escapeHtml(money(property.received))}
+                        <p class="muted-text">Расходы ${escapeHtml(money(property.expenses))}</p>
+                        <p class="muted-text">Результат ${escapeHtml(money(property.financialResult))}</p>
+                    </td>
                     <td class="${Number(property.debt) > 0 ? "amount-negative" : ""}">
                         ${escapeHtml(money(property.debt))}
                     </td>

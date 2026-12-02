@@ -3,7 +3,8 @@ import bcrypt from "bcryptjs";
 import { Router } from "express";
 import { Prisma } from "@prisma/client";
 import { rateKey } from "../rate-limit.js";
-import { requireRole, workspaceOwnerId } from "../auth.js";
+import { requireRole } from "../auth.js";
+import { propertyScope } from "../portfolio.js";
 import { decodeCms, verifyDetachedCms } from "../rental/cms.js";
 import { cmsConsent, createRentalDocuments, pdfDigest, rentalConsent, renderRentalPdf } from "../rental/documents.js";
 
@@ -53,10 +54,12 @@ function publicApplication(application) {
     return { id, status, propertyName, startsOn, endsOn, digest, contractId, createdAt, ...amounts(application) };
 }
 
-function applicationScope(req) {
-    return req.user.role === "TENANT" ? { tenantUserId: req.user.id } : {
-        workspaceId: req.workspaceOwnerId, status: { not: "AWAITING_TENANT" }, tenantSignature: { not: Prisma.DbNull }
-    };
+async function applicationScope(req, db) {
+    if (req.user.role === "TENANT") return { tenantUserId: req.user.id };
+    const visible = { status: { not: "AWAITING_TENANT" }, tenantSignature: { not: Prisma.DbNull } };
+    if (req.user.role === "OWNER") return { ...visible, workspaceId: req.user.id };
+    const properties = await db.property.findMany({ where: propertyScope(req.user), select: { id: true } });
+    return { ...visible, propertyId: { in: properties.map(property => property.id) } };
 }
 
 async function lockProperty(tx, id) {
@@ -91,7 +94,7 @@ export default function createRentalsRouter(prisma, { authenticateToken, lockSes
 
     async function activeAccount(req, tx) {
         const account = await lockSession(req, tx);
-        if (!account || workspaceOwnerId(account) !== req.workspaceOwnerId) reject(401, "Сессия завершена. Войдите снова.");
+        if (!account) reject(401, "Сессия завершена. Войдите снова.");
         return account;
     }
 
@@ -132,7 +135,7 @@ export default function createRentalsRouter(prisma, { authenticateToken, lockSes
 
     async function findApplication(req, db, extra = {}) {
         const application = await db.rentalApplication.findFirst({
-            where: { id: documentId(req.params.id), ...applicationScope(req) }, select: { ...applicationFields, ...extra }
+            where: { id: documentId(req.params.id), ...await applicationScope(req, db) }, select: { ...applicationFields, ...extra }
         });
         if (!application) reject(404, "Договор не найден");
         return application;
@@ -153,7 +156,7 @@ export default function createRentalsRouter(prisma, { authenticateToken, lockSes
     }));
 
     router.get("/portfolio", portfolio, handler(async (req, res) => {
-        const properties = await prisma.property.findMany({ where: { ownerId: req.workspaceOwnerId, type: "APARTMENT" },
+        const properties = await prisma.property.findMany({ where: { ...propertyScope(req.user), type: "APARTMENT" },
             select: { id: true, name: true, address: true, area: true, rooms: true, rent: true, status: true, tenantId: true, rentalListing: true,
                 contracts: { where: { status: "ACTIVE" }, select: { id: true }, take: 1 } }, orderBy: { name: "asc" } });
         res.json(properties.map(property => ({ id: property.id, name: property.name, address: property.address,
@@ -174,14 +177,15 @@ export default function createRentalsRouter(prisma, { authenticateToken, lockSes
             reject(400, "Укажите срок аренды до пяти лет, депозит, день оплаты с 1 по 28 и до 2400 знаков дополнительных условий");
         }
         const listing = await prisma.$transaction(async tx => {
-            const account = await activeAccount(req, tx);
+            await activeAccount(req, tx);
             await lockProperty(tx, id);
-            const property = await tx.property.findFirst({ where: { id, ownerId: req.workspaceOwnerId } });
+            const property = await tx.property.findFirst({ where: { id, ...propertyScope(req.user) },
+                include: { owner: { select: { name: true, workspace: { select: { name: true } } } } } });
             if (!property) reject(404, "Квартира не найдена");
             const rentable = await tx.property.count({ where: { id, ...propertyTerms } });
             const rentCents = rentAmount(property.rent);
             if (!rentable || rentCents === null) apartmentUnavailable();
-            const publisher = account.company?.name ?? account.name;
+            const publisher = property.owner.workspace?.name ?? property.owner.name;
             if (property.name.length > 180 || property.address.length > 450 || publisher.length > 180) {
                 reject(422, "Сократите название квартиры, адрес или имя наймодателя перед публикацией");
             }
@@ -199,7 +203,7 @@ export default function createRentalsRouter(prisma, { authenticateToken, lockSes
         await prisma.$transaction(async tx => {
             await activeAccount(req, tx);
             await lockProperty(tx, id);
-            const result = await tx.rentalListing.deleteMany({ where: { propertyId: id, property: { ownerId: req.workspaceOwnerId } } });
+            const result = await tx.rentalListing.deleteMany({ where: { propertyId: id, property: propertyScope(req.user) } });
             if (!result.count) reject(404, "Объявление не найдено");
             await tx.rentalApplication.updateMany({ where: { propertyId: id, status: { in: pending } }, data: { status: "CANCELLED" } });
         });
@@ -208,7 +212,7 @@ export default function createRentalsRouter(prisma, { authenticateToken, lockSes
 
     router.get("/applications", handler(async (req, res) => {
         const [applications, account] = await Promise.all([
-            prisma.rentalApplication.findMany({ where: applicationScope(req), select: applicationFields, orderBy: { createdAt: "desc" } }),
+            applicationScope(req, prisma).then(where => prisma.rentalApplication.findMany({ where, select: applicationFields, orderBy: { createdAt: "desc" } })),
             prisma.user.findUnique({ where: { id: req.user.id }, select: { rentalSigningFingerprint: true } })
         ]);
         res.json({ consent: rentalConsent, cmsConsent, certificateLinked: Boolean(account?.rentalSigningFingerprint), applications: applications.map(publicApplication) });
@@ -337,7 +341,7 @@ export default function createRentalsRouter(prisma, { authenticateToken, lockSes
             await activeAccount(req, tx);
             const application = await findApplication(req, tx);
             const result = await tx.rentalApplication.updateMany({ where: { id, status: { in: pending },
-                AND: [applicationScope(req), { status: application.status }] }, data: { status: "CANCELLED" } });
+                AND: [await applicationScope(req, tx), { status: application.status }] }, data: { status: "CANCELLED" } });
             if (!result.count) reject(409, "Договор уже обработан. Обновите список.");
         });
         res.sendStatus(204);

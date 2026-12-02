@@ -34,7 +34,7 @@
 
     function applyTheme(theme, animate = false) {
         const next = theme === "dark" ? "dark" : "light";
-        if (animate) {
+        if (animate && !document.querySelector(".workspace-theme")) {
             document.documentElement.classList.add("theme-transitioning");
             window.setTimeout(() => {
                 document.documentElement.classList.remove("theme-transitioning");
@@ -64,6 +64,14 @@
         }
     }
 
+    function savedProfile() {
+        try {
+            return JSON.parse(localStorage.getItem("user") || "null");
+        } catch {
+            return null;
+        }
+    }
+
     applyTheme(getSavedTheme(), false);
 
     window.RMTheme = {
@@ -77,9 +85,8 @@
 
     function getUserInfo() {
         try {
-            const raw = localStorage.getItem("user");
-            if (!raw) return null;
-            const user = JSON.parse(raw);
+            const user = savedProfile();
+            if (!user) return null;
             const name = user.name || user.fullName || user.email || "Пользователь";
             const parts = String(name).trim().split(/\s+/).filter(Boolean);
             const initials = parts.length > 1
@@ -169,12 +176,9 @@
             `;
             main.insertBefore(topbar, main.firstChild);
 
-            const toggleBtn = document.getElementById("themeToggle");
-            if (toggleBtn) {
-                toggleBtn.addEventListener("click", () => window.RMTheme.toggle());
-            }
-            applyTheme(getSavedTheme(), false);
         }
+        document.getElementById("themeToggle")?.addEventListener("click", () => window.RMTheme.toggle());
+        applyTheme(getSavedTheme(), false);
 
         document.addEventListener("click", (event) => {
             const link = event.target.closest("a[href]");
@@ -192,7 +196,7 @@
                 return;
             }
             const mainContent = document.querySelector(".main-content");
-            if (!mainContent) return;
+            if (!mainContent || document.documentElement.classList.contains("workspace-portfolio")) return;
 
             event.preventDefault();
             mainContent.classList.add("page-leaving");
