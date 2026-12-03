@@ -3,6 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem("token") || localStorage.getItem("authToken") || localStorage.getItem("accessToken") || localStorage.getItem("jwt");
+                if (!t) {
+                    document.documentElement.style.display = "none";
+                    window.location.replace("pages/landing.html");
+                }
+            } catch (e) {}
+        })();
+    </script>
     <title>Rental Manager — Главная</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <meta name="theme-color" content="#0C0D0E">

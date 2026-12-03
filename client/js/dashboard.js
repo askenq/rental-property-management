@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
     const token = typeof getToken === "function" ? getToken() : localStorage.getItem("token");
     if (!token) {
-        window.location.href = typeof appUrl === "function" ? appUrl("pages/login.html") : "pages/login.html";
+        window.location.replace(typeof appUrl === "function" ? appUrl("pages/landing.html") : "pages/landing.html");
         return;
     }
 
