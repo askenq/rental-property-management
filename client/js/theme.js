@@ -74,6 +74,13 @@
 
     applyTheme(getSavedTheme(), false);
 
+    try {
+        document.documentElement.classList.add("rm-preload");
+        if (localStorage.getItem("rm_sidebar_collapsed") === "1") {
+            document.documentElement.classList.add("sidebar-collapsed");
+        }
+    } catch (e) {}
+
     window.RMTheme = {
         get: getSavedTheme,
         set: (theme) => applyTheme(theme, true),
@@ -117,6 +124,13 @@
     document.addEventListener("DOMContentLoaded", () => {
         applyTheme(getSavedTheme(), false);
 
+    try {
+        document.documentElement.classList.add("rm-preload");
+        if (localStorage.getItem("rm_sidebar_collapsed") === "1") {
+            document.documentElement.classList.add("sidebar-collapsed");
+        }
+    } catch (e) {}
+
         document.querySelectorAll("[data-theme-option]").forEach((btn) => {
             btn.addEventListener("click", () => {
                 applyTheme(btn.getAttribute("data-theme-option"), true);
@@ -141,7 +155,8 @@
         }
 
         const main = document.querySelector(".main-content");
-        if (main && !main.querySelector(".topbar")) {
+        const hasUnifiedShell = Boolean(document.querySelector('script[src*="common.js"]'));
+        if (main && !hasUnifiedShell && !main.querySelector(".topbar, .rm-topbar")) {
             const h1 = main.querySelector("h1");
             const pageTitle = h1
                 ? h1.textContent.trim().replace(/\s+/g, " ")
@@ -179,6 +194,13 @@
         }
         document.getElementById("themeToggle")?.addEventListener("click", () => window.RMTheme.toggle());
         applyTheme(getSavedTheme(), false);
+
+    try {
+        document.documentElement.classList.add("rm-preload");
+        if (localStorage.getItem("rm_sidebar_collapsed") === "1") {
+            document.documentElement.classList.add("sidebar-collapsed");
+        }
+    } catch (e) {}
 
         document.addEventListener("click", (event) => {
             const link = event.target.closest("a[href]");

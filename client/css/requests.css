@@ -97,9 +97,12 @@
     align-items: center;
 }
 
-.request-search span {
+.request-search span,
+.request-search > svg {
     position: absolute;
     left: 12px;
+    width: 16px;
+    height: 16px;
     color: var(--text-muted);
     pointer-events: none;
 }
@@ -117,7 +120,7 @@
 
 .request-card {
     display: grid;
-    grid-template-columns: minmax(260px, 1.8fr) minmax(160px, 1fr) minmax(140px, 0.9fr) auto;
+    grid-template-columns: minmax(240px, 1.7fr) minmax(150px, 1fr) minmax(120px, 0.85fr) minmax(120px, 0.85fr) auto;
     align-items: center;
     gap: 18px;
     padding: 18px 20px;
@@ -223,28 +226,39 @@
     gap: 6px;
 }
 
-.request-action-btn {
+.request-action-btn,
+.request-action-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 32px;
-    padding: 0 11px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
     color: var(--text-secondary);
     font-size: 12px;
     font-weight: 600;
+    cursor: pointer;
     transition: all var(--transition);
 }
 
-.request-action-btn:hover {
+.request-action-btn svg,
+.request-action-button svg {
+    width: 15px;
+    height: 15px;
+}
+
+.request-action-btn:hover,
+.request-action-button:hover {
     border-color: var(--border-accent);
     color: var(--text);
     background: var(--primary-soft);
 }
 
-.request-action-btn.danger:hover {
+.request-action-btn.danger:hover,
+.request-action-button.danger:hover {
     border-color: rgba(248, 113, 113, 0.4);
     color: var(--danger);
     background: var(--danger-soft);

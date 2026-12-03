@@ -93,6 +93,14 @@
     --primary-hover: #E4C483;
     --primary-dark: #B08B45;
     --primary-soft: rgba(212, 175, 106, 0.14);
+    --primary-border: rgba(212, 175, 106, 0.42);
+    --on-primary: #12100C;
+
+    --accent: #2EA87E;
+    --accent-hover: #25916B;
+    --accent-soft: rgba(46, 168, 126, 0.14);
+    --brass: #B47D4F;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     --blue: #2E8A6E; /* emerald */
   --blue-soft: rgba(46,138,110,0.14);
@@ -915,4 +923,54 @@ tbody tr:last-child td {
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+}
+
+svg {
+    flex-shrink: 0;
+}
+
+:where(svg:not([width]):not(.rm-svg-chart)) {
+    width: 18px;
+    height: 18px;
+}
+
+.search-box svg,
+.search-wrapper svg,
+.search-icon svg,
+.conversation-search svg,
+.request-search svg {
+    width: 16px;
+    height: 16px;
+}
+
+.search-wrapper > svg,
+.conversation-search > svg,
+.request-search > svg {
+    position: absolute;
+    left: 12px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.primary-button svg,
+.outline-button svg,
+.secondary-button svg,
+.danger-button svg,
+.icon-button svg,
+.icon-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.stat-icon svg,
+.property-stat-icon svg,
+.contract-stat-icon svg,
+.request-stat-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.empty-state svg {
+    width: 32px;
+    height: 32px;
 }

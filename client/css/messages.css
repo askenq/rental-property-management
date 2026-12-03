@@ -46,9 +46,12 @@
     border-bottom: 1px solid var(--border);
 }
 
-.conversation-search span {
+.conversation-search span,
+.conversation-search > svg {
     position: absolute;
     left: 24px;
+    width: 16px;
+    height: 16px;
     color: var(--text-muted);
     pointer-events: none;
 }

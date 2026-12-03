@@ -4,6 +4,10 @@ const API_URL = window.location.origin;
     try {
         const saved = localStorage.getItem("rm_theme") || "dark";
         document.documentElement.setAttribute("data-theme", saved);
+        document.documentElement.classList.add("rm-preload");
+        if (localStorage.getItem("rm_sidebar_collapsed") === "1") {
+            document.documentElement.classList.add("sidebar-collapsed");
+        }
     } catch {
         document.documentElement.setAttribute("data-theme", "dark");
     }
@@ -367,19 +371,24 @@ function buildTopbar(mainContent) {
     updateThemeToggleIcon();
 }
 
+function setSidebarCollapsed(collapsed) {
+    document.documentElement.classList.toggle("sidebar-collapsed", collapsed);
+    document.body.classList.toggle("sidebar-collapsed", collapsed);
+    localStorage.setItem("rm_sidebar_collapsed", collapsed ? "1" : "0");
+}
+
 function setupShellInteractions() {
     if (localStorage.getItem("rm_sidebar_collapsed") === "1") {
+        document.documentElement.classList.add("sidebar-collapsed");
         document.body.classList.add("sidebar-collapsed");
     }
 
     document.getElementById("rmSidebarCollapseBtn")?.addEventListener("click", () => {
-        document.body.classList.add("sidebar-collapsed");
-        localStorage.setItem("rm_sidebar_collapsed", "1");
+        setSidebarCollapsed(true);
     });
 
     document.getElementById("rmExpandSidebarBtn")?.addEventListener("click", () => {
-        document.body.classList.remove("sidebar-collapsed");
-        localStorage.setItem("rm_sidebar_collapsed", "0");
+        setSidebarCollapsed(false);
     });
 
     const closeMobileSidebar = () => document.body.classList.remove("sidebar-mobile-open");
@@ -428,7 +437,13 @@ document.addEventListener("DOMContentLoaded", () => {
         buildUnifiedSidebar(sidebar);
         buildTopbar(mainContent);
         setupShellInteractions();
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                document.documentElement.classList.remove("rm-preload");
+            });
+        });
     } else {
+        document.documentElement.classList.remove("rm-preload");
         const logoutButton = document.getElementById("logoutButton");
         if (logoutButton) {
             logoutButton.addEventListener("click", (event) => {

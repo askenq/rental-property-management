@@ -1,3 +1,5 @@
+html.rm-preload .sidebar, html.rm-preload .sidebar * { transition: none !important; }
+
 .sidebar {
     position: sticky;
     top: 0;
@@ -20,7 +22,7 @@
         background-color var(--transition);
 }
 
-body.sidebar-collapsed .sidebar {
+:is(html, body).sidebar-collapsed .sidebar {
     flex: 0 0 var(--sidebar-collapsed-width);
     width: var(--sidebar-collapsed-width);
     min-width: var(--sidebar-collapsed-width);
@@ -76,14 +78,14 @@ body.sidebar-collapsed .sidebar {
     transition: opacity 0.2s ease, width 0.2s ease;
 }
 
-body.sidebar-collapsed .logo-text,
-body.sidebar-collapsed .brand-text {
+:is(html, body).sidebar-collapsed .logo-text,
+:is(html, body).sidebar-collapsed .brand-text {
     opacity: 0;
     width: 0;
     display: none;
 }
 
-body.sidebar-collapsed .sidebar-header-row {
+:is(html, body).sidebar-collapsed .sidebar-header-row {
     justify-content: center;
 }
 
@@ -114,7 +116,7 @@ body.sidebar-collapsed .sidebar-header-row {
     transition: transform 0.28s var(--ease-out-expo);
 }
 
-body.sidebar-collapsed .sidebar-collapse-btn {
+:is(html, body).sidebar-collapsed .sidebar-collapse-btn {
     display: none;
 }
 
@@ -129,7 +131,7 @@ body.sidebar-collapsed .sidebar-collapse-btn {
     white-space: nowrap;
 }
 
-body.sidebar-collapsed .sidebar-section-label {
+:is(html, body).sidebar-collapsed .sidebar-section-label {
     display: none;
 }
 
@@ -251,20 +253,20 @@ body.sidebar-collapsed .sidebar-section-label {
     text-overflow: ellipsis;
 }
 
-body.sidebar-collapsed .sidebar-nav .nav-link,
-body.sidebar-collapsed .sidebar-nav .nav-item {
+:is(html, body).sidebar-collapsed .sidebar-nav .nav-link,
+:is(html, body).sidebar-collapsed .sidebar-nav .nav-item {
     justify-content: center;
     padding: 0;
     gap: 0;
 }
 
-body.sidebar-collapsed .sidebar-nav .nav-label,
-body.sidebar-collapsed .sidebar-nav .message-count {
+:is(html, body).sidebar-collapsed .sidebar-nav .nav-label,
+:is(html, body).sidebar-collapsed .sidebar-nav .message-count {
     display: none;
 }
 
-body.sidebar-collapsed .sidebar-nav .nav-link.active::before,
-body.sidebar-collapsed .sidebar-nav .nav-item.active::before {
+:is(html, body).sidebar-collapsed .sidebar-nav .nav-link.active::before,
+:is(html, body).sidebar-collapsed .sidebar-nav .nav-item.active::before {
     left: -11px;
 }
 
@@ -349,12 +351,12 @@ body.sidebar-collapsed .sidebar-nav .nav-item.active::before {
     text-overflow: ellipsis;
 }
 
-body.sidebar-collapsed .sidebar-user-card {
+:is(html, body).sidebar-collapsed .sidebar-user-card {
     justify-content: center;
     padding: 6px;
 }
 
-body.sidebar-collapsed .sidebar-user-meta {
+:is(html, body).sidebar-collapsed .sidebar-user-meta {
     display: none;
 }
 
@@ -390,15 +392,15 @@ body.sidebar-collapsed .sidebar-user-meta {
     color: var(--danger);
 }
 
-body.sidebar-collapsed .logout-button,
-body.sidebar-collapsed #logoutButton {
+:is(html, body).sidebar-collapsed .logout-button,
+:is(html, body).sidebar-collapsed #logoutButton {
     justify-content: center;
     padding: 0;
     gap: 0;
 }
 
-body.sidebar-collapsed .logout-button .nav-label,
-body.sidebar-collapsed #logoutButton .nav-label {
+:is(html, body).sidebar-collapsed .logout-button .nav-label,
+:is(html, body).sidebar-collapsed #logoutButton .nav-label {
     display: none;
 }
 
@@ -455,7 +457,7 @@ body.sidebar-collapsed #logoutButton .nav-label {
     display: none;
 }
 
-body.sidebar-collapsed .rm-expand-sidebar-btn {
+:is(html, body).sidebar-collapsed .rm-expand-sidebar-btn {
     display: inline-flex;
 }
 

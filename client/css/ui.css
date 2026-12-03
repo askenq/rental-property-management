@@ -389,14 +389,14 @@
     background: var(--surface) !important;
     box-shadow: var(--shadow-sm) !important;
     overflow: hidden;
-    animation: itemReveal 0.4s var(--ease) both;
-    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition) !important;
+    will-change: transform;
+    transition: transform 0.28s var(--ease), border-color 0.28s var(--ease), box-shadow 0.28s var(--ease) !important;
 }
 
 .property-card:hover {
-    transform: translateY(-3px) !important;
+    transform: translateY(-6px) !important;
     border-color: var(--primary-border) !important;
-    box-shadow: var(--shadow-md) !important;
+    box-shadow: var(--shadow-lg) !important;
 }
 
 .property-card-image {

@@ -3858,17 +3858,27 @@ app.use(
     }
 );
 
+const HOST = process.env.HOST || "127.0.0.1";
 const server = app.listen(
     PORT,
-    process.env.HOST || "127.0.0.1",
+    HOST,
     () => {
-
+        const address = server.address();
+        const boundPort = typeof address === "object" && address ? address.port : PORT;
         console.log(
-            `Server started: http://localhost:${server.address().port}`
+            `Server started: http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${boundPort}`
         );
-
     }
 );
+
+server.on("error", (error) => {
+    if (error?.code === "EADDRINUSE") {
+        console.error(`Порт ${PORT} уже занят. Остановите предыдущий процесс или укажите другой PORT.`);
+    } else {
+        console.error("Ошибка запуска сервера:", error?.message || error);
+    }
+    process.exit(1);
+});
 
 process.on(
     "SIGINT",

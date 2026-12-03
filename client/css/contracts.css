@@ -123,6 +123,13 @@
     border-radius: 12px;
     background: var(--primary-soft);
     color: var(--primary);
+    flex-shrink: 0;
+}
+
+.contract-card-icon svg {
+    width: 20px;
+    height: 20px;
+}
     font-size: 18px;
     flex-shrink: 0;
 }
@@ -145,8 +152,24 @@
 }
 
 .contract-card-subtitle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
     font-size: 12.5px;
     color: var(--text-secondary);
+}
+
+.contract-card-subtitle span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.contract-card-subtitle svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--text-muted);
 }
 
 .contract-status {
