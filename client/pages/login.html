@@ -4,175 +4,160 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Вход — Rental Manager</title>
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-    <meta name="theme-color" content="#0C0D0E">
+
     <link rel="stylesheet" href="../css/global.css">
-    <style>body {
+    <link rel="stylesheet" href="../css/ui.css">
+    <script src="../js/config.js"></script>
+    <script src="../js/theme.js"></script>
+
+    <style>
+        body {
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 24px 16px;
-            background-color: var(--bg);
-            background-image:
-                radial-gradient(circle at 18% 18%, rgba(212, 175, 106, 0.14), transparent 44%),
-                radial-gradient(circle at 82% 82%, rgba(46, 168, 126, 0.11), transparent 46%);
+            padding: 24px;
+            background: var(--bg);
         }
 
-        .auth-container {
+        .auth-wrap {
             width: 100%;
-            max-width: 440px;
-            animation: pageEnter 0.35s var(--ease-out-expo) both;
+            max-width: 380px;
         }
 
-        .auth-card {
-            position: relative;
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--radius-xl);
-            padding: 38px 34px;
-            box-shadow: var(--shadow-lg), 0 0 60px rgba(139, 92, 246, 0.08);
+        .auth-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
         }
 
-        .auth-card::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            padding: 1px;
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(59, 130, 246, 0.12), transparent 60%);
-            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            pointer-events: none;
+        .auth-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
         }
 
-        .auth-logo {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        .auth-logo-mark {
-            width: 52px;
-            height: 52px;
-            margin: 0 auto 16px;
+        .auth-brand-mark {
+            width: 28px;
+            height: 28px;
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 14px;
-            background: var(--gradient-primary);
-            color: #FFFFFF;
-            font-size: 17px;
-            font-weight: 800;
-            letter-spacing: -0.04em;
-            box-shadow: 0 10px 28px rgba(139, 92, 246, 0.38);
+            border-radius: 6px;
+            background: var(--primary);
+            color: var(--on-primary);
+        }
+
+        .auth-brand-mark svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .auth-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .auth-logo {
+            margin-bottom: 20px;
         }
 
         .auth-logo h1 {
-            margin: 0 0 6px;
-            font-size: 26px;
-            font-weight: 750;
-            letter-spacing: -0.03em;
+            margin: 0 0 4px;
+            font-size: 18px;
+            font-weight: 600;
         }
 
         .auth-logo p {
             margin: 0;
-            color: var(--text-secondary);
-            font-size: 14px;
+            color: var(--text-muted);
+            font-size: 12.5px;
         }
 
         .auth-form {
             display: flex;
             flex-direction: column;
-            gap: 18px;
+            gap: 14px;
         }
 
         .form-group {
             display: flex;
             flex-direction: column;
-            gap: 7px;
+            gap: 6px;
         }
 
         .form-group label {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text);
         }
 
         .form-group input {
             width: 100%;
-            height: 44px;
-            padding: 0 14px;
-            border: 1px solid var(--border-strong);
-            border-radius: 11px;
-            background: var(--bg-secondary);
-            color: var(--text);
-            font-size: 14px;
+            height: 36px;
+            padding: 0 11px;
         }
 
         .auth-button {
-            width: 100%;
-            height: 44px;
+            min-height: 36px;
             margin-top: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 11px;
-            background: var(--gradient-primary);
-            color: #FFFFFF;
-            font-size: 14px;
-            font-weight: 650;
+            border: 1px solid var(--primary);
+            border-radius: var(--radius-md);
+            background: var(--primary);
+            color: var(--on-primary);
+            font-size: 13px;
+            font-weight: 500;
             cursor: pointer;
-            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.32);
-            transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+            transition: background var(--transition);
         }
 
         .auth-button:hover {
-            background: var(--gradient-primary-hover);
-            box-shadow: 0 10px 28px rgba(139, 92, 246, 0.42);
-            transform: translateY(-1px);
+            background: var(--primary-hover);
         }
 
-        .auth-button:active {
-            transform: translateY(0) scale(0.99);
+        .auth-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         .auth-message {
             display: none;
-            padding: 12px 14px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 500;
-            animation: pageEnter 0.2s var(--ease-out-expo) both;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            font-size: 12.5px;
         }
 
         .auth-message.error {
             display: block;
             background: var(--danger-soft);
-            border: 1px solid rgba(248, 113, 113, 0.35);
             color: var(--danger);
+            border: 1px solid var(--danger-border);
         }
 
         .auth-message.success {
             display: block;
             background: var(--success-soft);
-            border: 1px solid rgba(52, 211, 153, 0.35);
             color: var(--success);
+            border: 1px solid var(--success-border);
         }
 
         .auth-footer {
-            margin-top: 24px;
-            padding-top: 20px;
-            border-top: 1px solid var(--border);
+            margin-top: 18px;
             text-align: center;
-            font-size: 13.5px;
-            color: var(--text-secondary);
+            font-size: 12.5px;
+            color: var(--text-muted);
         }
 
         .auth-footer a {
             color: var(--primary);
-            font-weight: 650;
-            margin-left: 4px;
+            font-weight: 500;
         }
 
         .auth-footer a:hover {
@@ -181,55 +166,54 @@
     </style>
 </head>
 <body>
-    <main class="auth-container">
+    <main class="auth-wrap">
+        <div class="auth-top">
+            <div class="auth-brand">
+                <div class="auth-brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+                </div>
+                <span>Rental Manager</span>
+            </div>
+
+            <button type="button" class="theme-toggle" id="authThemeToggle" aria-label="Переключить тему" title="Переключить тему">
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            </button>
+        </div>
+
         <section class="auth-card">
             <div class="auth-logo">
-                <div class="auth-logo-mark" style="background:none;box-shadow:none;padding:0;">
-                    <img src="../assets/logo-compact.svg" alt="Rental Manager" width="52" height="52">
-                </div>
-                <h1>Rental Manager</h1>
-                <p>Войдите в рабочее пространство</p>
+                <h1>Вход в систему</h1>
+                <p>Введите данные учётной записи для доступа к кабинету</p>
             </div>
 
             <form class="auth-form" id="loginForm">
-                <div id="loginMessage" class="auth-message"></div>
-
                 <div class="form-group">
-                    <label for="email">Email</label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        placeholder="ivan@example.com"
-                        autocomplete="email"
-                        required
-                    >
+                    <label for="email">Электронная почта</label>
+                    <input type="email" id="email" placeholder="ivan@example.com" required>
                 </div>
 
                 <div class="form-group">
                     <label for="password">Пароль</label>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Введите пароль"
-                        autocomplete="current-password"
-                        required
-                    >
+                    <input type="password" id="password" placeholder="Введите пароль" required>
                 </div>
+
+                <div id="authMessage" class="auth-message"></div>
 
                 <button type="submit" class="auth-button" id="loginButton">
                     Войти
                 </button>
             </form>
-
-            <div class="auth-footer">
-                Нет аккаунта?
-                <a href="register.html">Зарегистрироваться</a>
-            </div>
         </section>
+
+        <div class="auth-footer">
+            Нет аккаунта? <a href="register.html">Зарегистрироваться</a>
+        </div>
     </main>
 
+    <script>
+        document.getElementById("authThemeToggle")?.addEventListener("click", () => window.RMTheme?.toggle());
+    </script>
     <script src="../js/common.js"></script>
     <script src="../js/login.js"></script>
 </body>

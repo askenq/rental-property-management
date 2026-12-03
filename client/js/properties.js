@@ -599,37 +599,37 @@ function createPropertyCard(
         "Нет арендатора";
 
 
-    let image =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="28" height="28"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/></svg>';
+    const photos = {
+        APARTMENT: [
+            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80"
+        ],
+        HOUSE: [
+            "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=800&q=80"
+        ],
+        COMMERCIAL: [
+            "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80"
+        ]
+    };
 
+    const photoSet = photos[type] || photos.APARTMENT;
+    const photoUrl = photoSet[Math.abs(Number(property.id) || 0) % photoSet.length];
 
-    let imageClass =
-        "apartment";
-
+    let imageClass = "image-sage";
 
     if (type === "HOUSE") {
-
-        image =
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="28" height="28"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>';
-
-        imageClass =
-            "house";
-
+        imageClass = "image-terracotta";
     }
 
-
-    if (
-        type === "COMMERCIAL"
-    ) {
-
-        image =
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="28" height="28"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>';
-
-        imageClass =
-            "commercial";
-
+    if (type === "COMMERCIAL") {
+        imageClass = "image-ochre";
     }
 
+    const image = `<img class="property-photo" src="${photoUrl}" alt="${escapeHtml(property.name)}" loading="lazy" onerror="this.style.display='none'">`;
 
     article.innerHTML = `
 
@@ -683,7 +683,7 @@ function createPropertyCard(
                         data-id="${property.id}"
                         title="Редактировать"
                     >
-                        ✎
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                     </button>
 
 
@@ -693,7 +693,7 @@ function createPropertyCard(
                         data-id="${property.id}"
                         title="Удалить"
                     >
-                        ×
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                     </button>
 
                 </div>

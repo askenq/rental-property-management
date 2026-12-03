@@ -6,9 +6,7 @@ export default function createMessagesRouter(
 ) {
     const router = Router();
 
-
     router.use(authenticateToken);
-
 
     async function getParticipant(conversationId, userId) {
         return prisma.conversationParticipant.findFirst({
@@ -18,7 +16,6 @@ export default function createMessagesRouter(
             }
         });
     }
-
 
     router.get("/", async (req, res) => {
         try {
@@ -101,7 +98,6 @@ export default function createMessagesRouter(
             });
         }
     });
-
 
     router.post("/conversations", async (req, res) => {
         try {
@@ -217,7 +213,6 @@ export default function createMessagesRouter(
         }
     });
 
-
     router.get("/conversations/:id", async (req, res) => {
         try {
             const conversationId = Number(req.params.id);
@@ -259,7 +254,6 @@ export default function createMessagesRouter(
             });
         }
     });
-
 
     router.post("/conversations/:id", async (req, res) => {
         try {
@@ -333,7 +327,6 @@ export default function createMessagesRouter(
         }
     });
 
-
     router.patch("/conversations/:id/read", async (req, res) => {
         try {
             const conversationId = Number(req.params.id);
@@ -375,7 +368,6 @@ export default function createMessagesRouter(
             });
         }
     });
-
 
     router.get("/users", async (req, res) => {
         try {

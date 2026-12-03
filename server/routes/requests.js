@@ -1,3 +1,4 @@
+
 import express from "express";
 
 export default function createRequestsRouter(prisma, authenticateToken) {
@@ -130,7 +131,6 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     };
 
-
     router.get("/", authenticateToken, async (req, res) => {
         try {
             const ownerId = getOwnerId(req);
@@ -261,7 +261,6 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     });
 
-
     router.get("/:id", authenticateToken, async (req, res) => {
         try {
             const ownerId = getOwnerId(req);
@@ -293,7 +292,6 @@ export default function createRequestsRouter(prisma, authenticateToken) {
             });
         }
     });
-
 
     router.post("/", authenticateToken, async (req, res) => {
         try {
@@ -413,7 +411,6 @@ export default function createRequestsRouter(prisma, authenticateToken) {
             });
         }
     });
-
 
     router.put("/:id", authenticateToken, async (req, res) => {
         try {
@@ -576,7 +573,6 @@ export default function createRequestsRouter(prisma, authenticateToken) {
             });
         }
     });
-
 
     router.delete("/:id", authenticateToken, async (req, res) => {
         try {

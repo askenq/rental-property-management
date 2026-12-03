@@ -545,7 +545,7 @@ async function sendMessage(event) {
 
         if (button) {
             button.disabled = false;
-            button.innerHTML = 'Отправить <span>↗</span>';
+            button.textContent = "Отправить";
         }
     }
 }
