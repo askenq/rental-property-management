@@ -1,6 +1,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import PDFDocument from "pdfkit";
+
+const dynamicImport = new Function("m", "return import(m)");
+let cachedPDFDocument;
+async function loadPDFDocument() {
+    if (!cachedPDFDocument) {
+        const mod = await dynamicImport("pdfkit");
+        cachedPDFDocument = mod.default || mod;
+    }
+    return cachedPDFDocument;
+}
 
 function timesFonts() {
     const defaultDirectory = {
@@ -25,7 +34,8 @@ const ink = "#17212a";
 const muted = "#485661";
 const line = "#c7cdd3";
 
-export function renderRentalPdf(id, listing, tenantName, sample = null) {
+export async function renderRentalPdf(id, listing, tenantName, sample = null) {
+    const PDFDocument = await loadPDFDocument();
     return new Promise((resolve, reject) => {
         const { regular, bold } = timesFonts();
         const number = sample?.number ?? `ЭД-${id}`;
