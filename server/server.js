@@ -83,7 +83,11 @@ const auditedApiAreas = new Set(["admin", "company", "properties", "tenants", "c
     "analytics", "rentals", "messages", "tenant", "users", "expenses", "support"]);
 const portfolioApiAreas = new Set(["admin", "company", "properties", "tenants", "contracts", "payments", "requests", "rentals", "expenses"]);
 
-if (process.env.TRUST_PROXY) app.set("trust proxy", process.env.TRUST_PROXY);
+if (process.env.TRUST_PROXY) {
+    app.set("trust proxy", process.env.TRUST_PROXY);
+} else if (process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    app.set("trust proxy", 1);
+}
 
 app.disable("x-powered-by");
 app.use((req, res, next) => {
@@ -3673,35 +3677,41 @@ app.use(
     }
 );
 
-const HOST = process.env.HOST || "127.0.0.1";
-const server = app.listen(
-    PORT,
-    HOST,
-    () => {
-        const address = server.address();
-        const boundPort = typeof address === "object" && address ? address.port : PORT;
-        console.log(
-            `Server started: http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${boundPort}`
-        );
-    }
-);
+const isServerless = Boolean(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME);
 
-server.on("error", (error) => {
-    if (error?.code === "EADDRINUSE") {
-        console.error(`Порт ${PORT} уже занят. Остановите предыдущий процесс или укажите другой PORT.`);
-    } else {
-        console.error("Ошибка запуска сервера:", error?.message || error);
-    }
-    process.exit(1);
-});
+if (!isServerless) {
+    const HOST = process.env.HOST || "127.0.0.1";
+    const server = app.listen(
+        PORT,
+        HOST,
+        () => {
+            const address = server.address();
+            const boundPort = typeof address === "object" && address ? address.port : PORT;
+            console.log(
+                `Server started: http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${boundPort}`
+            );
+        }
+    );
 
-process.on(
-    "SIGINT",
-    async () => {
+    server.on("error", (error) => {
+        if (error?.code === "EADDRINUSE") {
+            console.error(`Порт ${PORT} уже занят. Остановите предыдущий процесс или укажите другой PORT.`);
+        } else {
+            console.error("Ошибка запуска сервера:", error?.message || error);
+        }
+        process.exit(1);
+    });
 
-        await prisma.$disconnect();
+    process.on(
+        "SIGINT",
+        async () => {
 
-        process.exit(0);
+            await prisma.$disconnect();
 
-    }
-);
+            process.exit(0);
+
+        }
+    );
+}
+
+export default app;

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const rateKey = (scope, value) => `${scope}:${createHash("sha256").update(value).digest("hex")}`;
+export const rateKey = (scope, value) => `${scope}:${createHash("sha256").update(String(value || "unknown")).digest("hex")}`;
 
 export function createRateLimiter(prisma) {
     let nextCleanupAt = 0;

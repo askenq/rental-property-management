@@ -1,4 +1,13 @@
-const API_URL = window.location.origin;
+const API_URL = (() => {
+    try {
+        const override = localStorage.getItem("rm_api_url");
+        if (override) return override.replace(/\/+$/, "");
+    } catch {}
+    if (window.RM_CONFIG && window.RM_CONFIG.API_URL) {
+        return String(window.RM_CONFIG.API_URL).replace(/\/+$/, "");
+    }
+    return window.location.origin;
+})();
 
 (function applySavedThemeEarly() {
     try {
