@@ -1,54 +1,69 @@
 :root[data-theme="light"] {
     color-scheme: light;
 
-    --bg: #F3EFE9;
-    --bg-elevated: #FAF7F2;
+    --bg: #F6F4EF;
+    --bg-secondary: #EDEAE2;
+    --bg-elevated: #FFFFFF;
     --surface: #FFFFFF;
-    --surface-hover: #F8F4EE;
-    --surface-soft: #EDE7DE;
-    --surface-warm: #E2DACF;
+    --surface-elevated: #FDFCF9;
+    --surface-hover: #F1EFE8;
+    --surface-soft: #F9F7F3;
+    --surface-warm: #EDE7DE;
 
     --sidebar-bg: #171412;
     --sidebar-border: #28231F;
     --sidebar-text: #F5F1EB;
     --sidebar-muted: #9A9188;
     --sidebar-hover: rgba(255, 248, 240, 0.06);
-    --sidebar-active: rgba(212, 108, 66, 0.16);
+    --sidebar-active: rgba(168, 130, 58, 0.16);
 
-    --topbar-bg: rgba(243, 239, 233, 0.84);
+    --topbar-bg: rgba(246, 244, 239, 0.86);
 
-    --text: #171412;
-    --text-secondary: #534C45;
-    --text-muted: #867D74;
+    --text: #181715;
+    --text-secondary: #58554E;
+    --text-muted: #8B877E;
 
-    --border: #E5DED4;
-    --border-strong: #CFC6B9;
-    --border-subtle: #F0EAE1;
+    --border: rgba(24, 23, 21, 0.09);
+    --border-strong: rgba(24, 23, 21, 0.16);
+    --border-subtle: rgba(24, 23, 21, 0.05);
+    --border-accent: rgba(168, 130, 58, 0.42);
 
-    --primary: #BE512B;
-    --primary-hover: #AB4722;
-    --primary-dark: #853315;
-    --primary-soft: rgba(196, 86, 45, 0.10);
-    --primary-border: rgba(196, 86, 45, 0.28);
+    --primary: #A8823A;
+    --primary-hover: #8F6D2C;
+    --primary-dark: #755821;
+    --primary-soft: rgba(168, 130, 58, 0.12);
+    --primary-border: rgba(168, 130, 58, 0.36);
     --on-primary: #FFFFFF;
 
-    --accent: #1B6B4F;
-    --accent-hover: #14533D;
-    --accent-soft: rgba(27, 107, 79, 0.10);
-    --accent-border: rgba(27, 107, 79, 0.25);
-    --brass: #B57B20;
+    --accent: #1E7A5C;
+    --accent-hover: #176048;
+    --accent-soft: rgba(30, 122, 92, 0.11);
+    --accent-border: rgba(30, 122, 92, 0.25);
+    --brass: #9E6337;
 
-    --success: #1B6B4F;
-    --success-soft: #E9F5F0;
-    --success-border: #BFE2D4;
+    --blue: #1E7A5C;
+    --blue-soft: rgba(30, 122, 92, 0.11);
+    --teal: #9E6337;
+    --teal-soft: rgba(158, 99, 55, 0.11);
+    --olive: #5E6E4E;
+    --olive-soft: rgba(94, 110, 78, 0.11);
 
-    --warning: #B57B20;
-    --warning-soft: #FDF4E3;
-    --warning-border: #F0D6A8;
+    --success: #1E7A5C;
+    --success-soft: rgba(30, 122, 92, 0.11);
+    --success-border: rgba(30, 122, 92, 0.25);
 
-    --danger: #B8332A;
-    --danger-soft: #FCECEB;
-    --danger-border: #F0C2BE;
+    --warning: #B87B28;
+    --warning-soft: rgba(184, 123, 40, 0.11);
+    --warning-border: rgba(184, 123, 40, 0.28);
+
+    --danger: #C94A44;
+    --danger-soft: rgba(201, 74, 68, 0.11);
+    --danger-border: rgba(201, 74, 68, 0.28);
+
+    --gradient-primary: linear-gradient(135deg, #B48B3E 0%, #8E5F35 100%);
+    --gradient-primary-hover: linear-gradient(135deg, #9C7630 0%, #7A4F2A 100%);
+    --gradient-teal: linear-gradient(135deg, #1E7A5C 0%, #5E6E4E 100%);
+    --gradient-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 100%);
 
     --shadow-sm: 0 1px 2px rgba(23, 20, 18, 0.04), 0 2px 6px rgba(23, 20, 18, 0.03);
     --shadow-md: 0 8px 24px -6px rgba(23, 20, 18, 0.09), 0 2px 6px rgba(23, 20, 18, 0.04);
@@ -59,9 +74,9 @@
     --radius-lg: 12px;
     --radius-xl: 16px;
 
-    --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-serif: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    --font-serif: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    --font-mono: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
 
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
     --transition: 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -102,7 +117,7 @@
     --brass: #B47D4F;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    --blue: #2E8A6E; /* emerald */
+    --blue: #2E8A6E;
   --blue-soft: rgba(46,138,110,0.14);
     --blue-soft: rgba(46, 168, 126, 0.14);
 

@@ -1,8 +1,6 @@
-/* Linear Design System Tokens */
-
 :root {
-  /* ==== Colors ==== */
-  --color-canvas:   #010102;   /* deep near‑black */
+
+  --color-canvas:   #010102;
   --color-surface-1:#0f1011;
   --color-surface-2:#141516;
   --color-surface-3:#18191a;
@@ -14,18 +12,17 @@
   --color-ink-muted:  #d0d6e0;
   --color-ink-subtle: #8a8f98;
   --color-ink-tertiary:#62666d;
-  --color-primary:        #2E8A6E; /* emerald */
+  --color-primary:        #2E8A6E;
   --color-primary-hover:  #828fff;
   --color-primary-focus:  #5e69d1;
-  /* Semantic colors (must stay) */
-  --color-success: #27a644;   /* success (payments, etc.) */
-  --color-error:   #ff5f56;   /* error / overdue */
-  --color-warning: #ffb400;   /* warning */
-  /* Inverse */
+
+  --color-success: #27a644;
+  --color-error:   #ff5f56;
+  --color-warning: #ffb400;
+
   --color-inverse-canvas: #ffffff;
   --color-inverse-ink:    #000000;
 
-  /* ==== Radii ==== */
   --rounded-xs:   4px;
   --rounded-sm:   6px;
   --rounded-md:   8px;
@@ -34,17 +31,14 @@
   --rounded-xxl: 24px;
   --rounded-pill:9999px;
 
-  /* ==== Spacing ==== */
   --spacing-xxs:4px;  --spacing-xs:8px;  --spacing-sm:12px;
   --spacing-md:16px; --spacing-lg:24px; --spacing-xl:32px;
   --spacing-xxl:48px;--spacing-section:96px;
 
-  /* ==== Font families ==== */
   --font-family-display: "Linear Display", Inter, "Geist Sans", system-ui, sans-serif;
   --font-family-text:    "Linear Text",    Inter, "Geist Sans", system-ui, sans-serif;
   --font-family-mono:    "Linear Mono",    "JetBrains Mono", "Geist Mono", ui-monospace, monospace;
 
-  /* ==== Typography tokens (size, weight, line‑height, letter‑spacing) ==== */
   --font-size-display-xl:   80px;   --font-weight-display-xl:   600;   --line-height-display-xl:   1.05;   --letter-spacing-display-xl: -3px;
   --font-size-display-lg:   56px;   --font-weight-display-lg:   600;   --line-height-display-lg:   1.10;   --letter-spacing-display-lg: -1.8px;
   --font-size-display-md:   40px;   --font-weight-display-md:   600;   --line-height-display-md:   1.15;   --letter-spacing-display-md: -1px;
@@ -59,14 +53,11 @@
   --font-size-eyebrow:      13px;   --font-weight-eyebrow:      500;   --line-height-eyebrow:      1.30;   --letter-spacing-eyebrow: 0.4px;
   --font-size-mono:         13px;   --font-weight-mono:         400;   --line-height-mono:         1.50;   --letter-spacing-mono: 0;
 
-  /* ==== Focus ring (50 % opacity) ==== */
-  --focus-ring-color: rgba(94,106,209,0.5); /* #5e6ad1 with 0.5 alpha */
+  --focus-ring-color: rgba(94,106,209,0.5);
 }
 
-/* Compatibility aliases – map old project variables to Linear tokens */
-
 :root {
-  /* Colors */
+
   --bg: var(--color-canvas);
   --bg-secondary: var(--color-surface-1);
   --bg-elevated: var(--color-surface-2);
@@ -80,28 +71,24 @@
   --primary: var(--color-primary);
   --primary-hover: var(--color-primary-hover);
   --primary-focus: var(--color-primary-focus);
-  --primary-soft: rgba(var(--color-primary),0.14); /* fallback */
+  --primary-soft: rgba(var(--color-primary),0.14);
   --success: var(--color-success);
   --danger: var(--color-error);
   --warning: var(--color-warning);
 
-  /* Radii */
   --radius-sm: var(--rounded-sm);
   --radius-md: var(--rounded-md);
   --radius-lg: var(--rounded-lg);
   --radius-xl: var(--rounded-xl);
 
-  /* Spacing */
   --spacing-sm: var(--spacing-sm);
   --spacing-md: var(--spacing-md);
   --spacing-lg: var(--spacing-lg);
 
-  /* Shadows – keep existing */
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
 }
 
-/* Focus styling – no element opacity, only ring */
 :focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;

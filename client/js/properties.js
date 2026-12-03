@@ -11,11 +11,9 @@ document.addEventListener(
                 "propertiesGrid"
             );
 
-
         if (!propertiesGrid) {
             return;
         }
-
 
         if (typeof getToken !== "function") {
 
@@ -27,7 +25,6 @@ document.addEventListener(
 
         }
 
-
         if (!getToken()) {
 
             window.location.href =
@@ -38,7 +35,6 @@ document.addEventListener(
             return;
 
         }
-
 
         initializePropertiesPage();
         setupViewToggle();
@@ -67,7 +63,6 @@ function setupAddButton() {
             "addPropertyButton"
         );
 
-
     if (!button) {
 
         console.error(
@@ -82,7 +77,6 @@ function setupAddButton() {
         button.hidden = true;
         return;
     }
-
 
     button.addEventListener(
         "click",
@@ -108,24 +102,20 @@ function setupModal() {
             "propertyModal"
         );
 
-
     const closeButton =
         document.getElementById(
             "closeModal"
         );
-
 
     const cancelButton =
         document.getElementById(
             "cancelModal"
         );
 
-
     const form =
         document.getElementById(
             "propertyForm"
         );
-
 
     if (closeButton) {
 
@@ -140,7 +130,6 @@ function setupModal() {
 
     }
 
-
     if (cancelButton) {
 
         cancelButton.addEventListener(
@@ -153,7 +142,6 @@ function setupModal() {
         );
 
     }
-
 
     if (modal) {
 
@@ -175,7 +163,6 @@ function setupModal() {
 
     }
 
-
     if (form) {
         form.addEventListener("invalid", event => {
             showPropertyFieldError(event.target.id, event.target.validationMessage, false);
@@ -190,7 +177,6 @@ function setupModal() {
         );
 
     }
-
 
     document.addEventListener(
         "keydown",
@@ -219,18 +205,15 @@ function setupFilters() {
             "propertySearch"
         );
 
-
     const statusFilter =
         document.getElementById(
             "propertyStatus"
         );
 
-
     const typeFilter =
         document.getElementById(
             "propertyType"
         );
-
 
     if (searchInput) {
 
@@ -241,7 +224,6 @@ function setupFilters() {
 
     }
 
-
     if (statusFilter) {
 
         statusFilter.addEventListener(
@@ -250,7 +232,6 @@ function setupFilters() {
         );
 
     }
-
 
     if (typeFilter) {
 
@@ -270,11 +251,9 @@ function setupPropertyActions() {
             "propertiesGrid"
         );
 
-
     if (!grid) {
         return;
     }
-
 
     grid.addEventListener(
         "click",
@@ -285,12 +264,10 @@ function setupPropertyActions() {
                     ".edit-property"
                 );
 
-
             const deleteButton =
                 event.target.closest(
                     ".delete-property"
                 );
-
 
             if (editButton) {
 
@@ -298,7 +275,6 @@ function setupPropertyActions() {
                     Number(
                         editButton.dataset.id
                     );
-
 
                 const property =
                     properties.find(
@@ -308,7 +284,6 @@ function setupPropertyActions() {
                             ) === id
                     );
 
-
                 if (property) {
 
                     openPropertyModal(
@@ -317,11 +292,9 @@ function setupPropertyActions() {
 
                 }
 
-
                 return;
 
             }
-
 
             if (deleteButton) {
 
@@ -329,7 +302,6 @@ function setupPropertyActions() {
                     Number(
                         deleteButton.dataset.id
                     );
-
 
                 deletePropertyFromDatabase(
                     id
@@ -349,11 +321,9 @@ async function loadProperties() {
             "propertiesGrid"
         );
 
-
     if (!grid) {
         return;
     }
-
 
     grid.innerHTML = `
         <div class="empty-state">
@@ -369,12 +339,10 @@ async function loadProperties() {
         </div>
     `;
 
-
     try {
 
         const result =
             await getProperties();
-
 
         if (Array.isArray(result)) {
 
@@ -395,12 +363,10 @@ async function loadProperties() {
 
         }
 
-
         console.log(
             "Объекты загружены:",
             properties
         );
-
 
         renderProperties();
 
@@ -420,7 +386,6 @@ async function loadProperties() {
             "Ошибка загрузки объектов:",
             error
         );
-
 
         grid.innerHTML = `
             <div class="empty-state">
@@ -451,45 +416,37 @@ function renderProperties() {
             "propertiesGrid"
         );
 
-
     if (!grid) {
         return;
     }
-
 
     const searchInput =
         document.getElementById(
             "propertySearch"
         );
 
-
     const statusFilter =
         document.getElementById(
             "propertyStatus"
         );
-
 
     const typeFilter =
         document.getElementById(
             "propertyType"
         );
 
-
     const searchValue =
         searchInput?.value
             .trim()
             .toLowerCase() || "";
 
-
     const selectedStatus =
         statusFilter?.value ||
         "all";
 
-
     const selectedType =
         typeFilter?.value ||
         "all";
-
 
     const filteredProperties =
         properties.filter(
@@ -501,13 +458,11 @@ function renderProperties() {
                         ""
                     ).toLowerCase();
 
-
                 const address =
                     String(
                         property.address ||
                         ""
                     ).toLowerCase();
-
 
                 const matchesSearch =
                     name.includes(
@@ -517,20 +472,17 @@ function renderProperties() {
                         searchValue
                     );
 
-
                 const matchesStatus =
                     selectedStatus ===
                         "all" ||
                     property.status ===
                         selectedStatus;
 
-
                 const matchesType =
                     selectedType ===
                         "all" ||
                     property.type ===
                         selectedType;
-
 
                 return (
                     matchesSearch &&
@@ -541,9 +493,7 @@ function renderProperties() {
             }
         );
 
-
     grid.innerHTML = "";
-
 
     if (
         filteredProperties.length ===
@@ -571,7 +521,6 @@ function renderProperties() {
 
     }
 
-
     filteredProperties.forEach(
         function (property) {
 
@@ -580,12 +529,10 @@ function renderProperties() {
                     property
                 );
 
-
             grid.appendChild(card);
 
         }
     );
-
 
     updateStatistics();
 
@@ -600,16 +547,13 @@ function createPropertyCard(
             "article"
         );
 
-
     article.className =
         "property-card";
-
 
     const status =
         getStatusInfo(
             property.status
         );
-
 
     const type =
         String(
@@ -620,7 +564,6 @@ function createPropertyCard(
         property.tenant?.fullName ||
         property.tenantName ||
         "Нет арендатора";
-
 
     const photos = {
         APARTMENT: [
@@ -675,7 +618,6 @@ function createPropertyCard(
 
         </div>
 
-
         <div
             class="property-card-content"
         >
@@ -698,7 +640,6 @@ function createPropertyCard(
 
                 </div>
 
-
                 <div
                     class="property-actions"
                 >
@@ -711,7 +652,6 @@ function createPropertyCard(
                     >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                     </button>
-
 
                     ${owner ? `<button
                         type="button"
@@ -735,7 +675,6 @@ function createPropertyCard(
 
             </div>
 
-
             <div
                 class="property-type"
             >
@@ -743,7 +682,6 @@ function createPropertyCard(
                     property.type
                 )}
             </div>
-
 
             <div
                 class="property-details"
@@ -763,7 +701,6 @@ function createPropertyCard(
 
             </div>
 
-
             <div
                 class="property-card-footer"
             >
@@ -781,7 +718,6 @@ function createPropertyCard(
                     </strong>
 
                 </div>
-
 
                 <div
                     class="property-rent"
@@ -804,7 +740,6 @@ function createPropertyCard(
         </div>
 
     `;
-
 
     return article;
 
@@ -832,7 +767,6 @@ function getStatusInfo(
         }
 
     };
-
 
     return (
         statuses[status] || {
@@ -863,7 +797,6 @@ function getPropertyTypeName(
 
     };
 
-
     return (
         types[type] ||
         type ||
@@ -877,7 +810,6 @@ function updateStatistics() {
     const total =
         properties.length;
 
-
     const rented =
         properties.filter(
             function (property) {
@@ -890,7 +822,6 @@ function updateStatistics() {
             }
         ).length;
 
-
     const available =
         properties.filter(
             function (property) {
@@ -902,7 +833,6 @@ function updateStatistics() {
 
             }
         ).length;
-
 
     const potentialIncome =
         properties
@@ -936,24 +866,20 @@ function updateStatistics() {
                 0
             );
 
-
     setText(
         "totalProperties",
         total
     );
-
 
     setText(
         "rentedProperties",
         rented
     );
 
-
     setText(
         "availableProperties",
         available
     );
-
 
     setText(
         "potentialIncome",
@@ -973,12 +899,10 @@ function openPropertyModal(
             "propertyModal"
         );
 
-
     const form =
         document.getElementById(
             "propertyForm"
         );
-
 
     if (!modal || !form) {
 
@@ -990,27 +914,22 @@ function openPropertyModal(
 
     }
 
-
     editingPropertyId =
         property
             ? property.id
             : null;
-
 
     const title =
         document.getElementById(
             "modalTitle"
         );
 
-
     const saveButton =
         document.getElementById(
             "savePropertyButton"
         );
 
-
     clearFormMessage();
-
 
     if (property) {
 
@@ -1021,54 +940,45 @@ function openPropertyModal(
 
         }
 
-
         setValue(
             "propertyName",
             property.name
         );
-
 
         setValue(
             "propertyAddress",
             property.address
         );
 
-
         setValue(
             "propertyTypeInput",
             property.type
         );
-
 
         setValue(
             "propertyStatusInput",
             property.status
         );
 
-
         setValue(
             "propertyRooms",
             property.rooms
         );
-
 
         setValue(
             "propertyArea",
             property.area
         );
 
-
         setValue(
             "propertyFloor",
             property.floor
         );
 
-
         setValue(
             "propertyRent",
             property.rent
         );
-
 
         if (saveButton) {
 
@@ -1081,7 +991,6 @@ function openPropertyModal(
 
         form.reset();
 
-
         if (title) {
 
             title.textContent =
@@ -1089,18 +998,15 @@ function openPropertyModal(
 
         }
 
-
         setValue(
             "propertyTypeInput",
             "APARTMENT"
         );
 
-
         setValue(
             "propertyStatusInput",
             "AVAILABLE"
         );
-
 
         if (saveButton) {
 
@@ -1111,17 +1017,14 @@ function openPropertyModal(
 
     }
 
-
     modal.classList.add(
         "active"
     );
-
 
     modal.setAttribute(
         "aria-hidden",
         "false"
     );
-
 
     setTimeout(
         function () {
@@ -1145,19 +1048,16 @@ function closePropertyModal() {
             "propertyModal"
         );
 
-
     const form =
         document.getElementById(
             "propertyForm"
         );
-
 
     if (modal) {
 
         modal.classList.remove(
             "active"
         );
-
 
         modal.setAttribute(
             "aria-hidden",
@@ -1166,17 +1066,14 @@ function closePropertyModal() {
 
     }
 
-
     if (form) {
 
         form.reset();
 
     }
 
-
     editingPropertyId =
         null;
-
 
     clearFormMessage();
 
@@ -1188,33 +1085,27 @@ async function handlePropertySubmit(
 
     event.preventDefault();
 
-
     clearFormMessage();
-
 
     const name =
         getValue(
             "propertyName"
         ).trim();
 
-
     const address =
         getValue(
             "propertyAddress"
         ).trim();
-
 
     const type =
         getValue(
             "propertyTypeInput"
         );
 
-
     const status =
         getValue(
             "propertyStatusInput"
         );
-
 
     const rooms =
         Number(
@@ -1223,14 +1114,12 @@ async function handlePropertySubmit(
             )
         );
 
-
     const area =
         Number(
             getValue(
                 "propertyArea"
             )
         );
-
 
     const floor =
         Number(
@@ -1239,14 +1128,12 @@ async function handlePropertySubmit(
             )
         );
 
-
     const rent =
         Number(
             getValue(
                 "propertyRent"
             )
         );
-
 
     if (!name) {
 
@@ -1258,7 +1145,6 @@ async function handlePropertySubmit(
 
     }
 
-
     if (!address) {
 
         showPropertyFieldError("propertyAddress",
@@ -1268,7 +1154,6 @@ async function handlePropertySubmit(
         return;
 
     }
-
 
     if (!type) {
 
@@ -1280,7 +1165,6 @@ async function handlePropertySubmit(
 
     }
 
-
     if (!status) {
 
         showPropertyFieldError("propertyStatusInput",
@@ -1290,7 +1174,6 @@ async function handlePropertySubmit(
         return;
 
     }
-
 
     if (
         Number.isNaN(rooms) ||
@@ -1305,7 +1188,6 @@ async function handlePropertySubmit(
 
     }
 
-
     if (
         Number.isNaN(area) ||
         area <= 0
@@ -1318,7 +1200,6 @@ async function handlePropertySubmit(
         return;
 
     }
-
 
     if (
         Number.isNaN(floor) ||
@@ -1333,7 +1214,6 @@ async function handlePropertySubmit(
 
     }
 
-
     if (
         Number.isNaN(rent) ||
         rent < 0
@@ -1346,7 +1226,6 @@ async function handlePropertySubmit(
         return;
 
     }
-
 
     const propertyData = {
 
@@ -1368,17 +1247,14 @@ async function handlePropertySubmit(
 
     };
 
-
     const saveButton =
         document.getElementById(
             "savePropertyButton"
         );
 
-
     const isEditing =
         editingPropertyId !==
         null;
-
 
     try {
 
@@ -1392,12 +1268,10 @@ async function handlePropertySubmit(
 
         }
 
-
         console.log(
             "Отправляем объект:",
             propertyData
         );
-
 
         if (isEditing) {
 
@@ -1414,9 +1288,7 @@ async function handlePropertySubmit(
 
         }
 
-
         closePropertyModal();
-
 
         await loadProperties();
 
@@ -1426,7 +1298,6 @@ async function handlePropertySubmit(
             "Ошибка сохранения объекта:",
             error
         );
-
 
         showFormMessage(
             error.message ||
@@ -1467,29 +1338,24 @@ async function deletePropertyFromDatabase(
             }
         );
 
-
     if (!property) {
         return;
     }
-
 
     const confirmed =
         window.confirm(
             `Удалить объект "${property.name}"?`
         );
 
-
     if (!confirmed) {
         return;
     }
-
 
     try {
 
         await deleteProperty(
             id
         );
-
 
         await loadProperties();
 
@@ -1499,7 +1365,6 @@ async function deletePropertyFromDatabase(
             "Ошибка удаления:",
             error
         );
-
 
         alert(
             error.message ||
@@ -1515,13 +1380,11 @@ function getValue(id) {
     const element =
         document.getElementById(id);
 
-
     return element
         ? element.value
         : "";
 
 }
-
 
 function setValue(
     id,
@@ -1530,7 +1393,6 @@ function setValue(
 
     const element =
         document.getElementById(id);
-
 
     if (element) {
 
@@ -1541,7 +1403,6 @@ function setValue(
 
 }
 
-
 function setText(
     id,
     value
@@ -1549,7 +1410,6 @@ function setText(
 
     const element =
         document.getElementById(id);
-
 
     if (element) {
 
@@ -1560,7 +1420,6 @@ function setText(
 
 }
 
-
 function clearFormMessage() {
     for (const field of document.querySelectorAll('#propertyForm [aria-invalid="true"]')) {
         clearPropertyFieldError(field);
@@ -1570,7 +1429,6 @@ function clearFormMessage() {
         document.getElementById(
             "propertyFormMessage"
         );
-
 
     if (message) {
 
@@ -1615,7 +1473,6 @@ function showFormMessage(
             "propertyFormMessage"
         );
 
-
     if (message) {
 
         message.textContent =
@@ -1627,7 +1484,6 @@ function showFormMessage(
     }
 
 }
-
 
 function formatMoney(
     value
@@ -1644,7 +1500,6 @@ function formatMoney(
 
 }
 
-
 function escapeHtml(
     value
 ) {
@@ -1654,10 +1509,8 @@ function escapeHtml(
             "div"
         );
 
-
     div.textContent =
         value ?? "";
-
 
     return div.innerHTML;
 

@@ -90,7 +90,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-
     function getHeaders() {
 
         const token =
@@ -111,7 +110,6 @@ document.addEventListener("DOMContentLoaded", () => {
         };
 
     }
-
 
     function checkAuth() {
 
@@ -163,15 +161,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         const contentType =
             response.headers.get(
                 "content-type"
             ) || "";
 
-
         let data = null;
-
 
         if (
             contentType.includes(
@@ -236,10 +231,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 "user"
             );
 
-
             window.location.href =
                 "login.html";
-
 
             throw new Error(
                 "Сессия истекла. Выполните вход снова."
@@ -251,7 +244,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             let message =
                 data?.message;
-
 
             if (!message) {
 
@@ -278,13 +270,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             }
 
-
             throw new Error(
                 message
             );
 
         }
-
 
         return data;
 
@@ -298,7 +288,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         try {
 
             tenantsList.innerHTML = `
@@ -306,7 +295,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     Загрузка арендаторов...
                 </div>
             `;
-
 
             const [
                 tenantsData,
@@ -323,7 +311,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             ]);
 
-
             tenants =
                 Array.isArray(
                     tenantsData
@@ -331,14 +318,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? tenantsData
                     : [];
 
-
             properties =
                 Array.isArray(
                     propertiesData
                 )
                     ? propertiesData
                     : [];
-
 
             updateStatistics();
 
@@ -353,7 +338,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 error
             );
 
-
             tenantsList.innerHTML = `
                 <div class="empty-state">
                     ${escapeHtml(
@@ -362,7 +346,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     )}
                 </div>
             `;
-
 
             showMessage(
                 error.message ||
@@ -379,13 +362,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const total =
             tenants.length;
 
-
         const active =
             tenants.filter(
                 tenant =>
                     tenant.status === "ACTIVE"
             ).length;
-
 
         const assigned =
             tenants.filter(
@@ -396,14 +377,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     tenant.properties.length > 0
             ).length;
 
-
         totalTenants.textContent =
             total;
 
-
         activeTenants.textContent =
             active;
-
 
         assignedTenants.textContent =
             assigned;
@@ -420,12 +398,10 @@ document.addEventListener("DOMContentLoaded", () => {
             </option>
         `;
 
-
         const selectedTenantId =
             Number(
                 tenantIdInput.value
             );
-
 
         properties.forEach(
             property => {
@@ -433,7 +409,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 const isAvailable =
                     property.status ===
                     "AVAILABLE";
-
 
                 const isCurrentTenantProperty =
                     tenants.some(
@@ -450,7 +425,6 @@ document.addEventListener("DOMContentLoaded", () => {
                             )
                     );
 
-
                 if (
                     !isAvailable &&
                     !isCurrentTenantProperty
@@ -460,20 +434,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 }
 
-
                 const option =
                     document.createElement(
                         "option"
                     );
 
-
                 option.value =
                     property.id;
 
-
                 option.textContent =
                     `${property.name} — ${property.address}`;
-
 
                 if (
                     String(
@@ -488,7 +458,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         true;
 
                 }
-
 
                 propertyIdInput.appendChild(
                     option
@@ -506,10 +475,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 .trim()
                 .toLowerCase();
 
-
         const status =
             statusFilter.value;
-
 
         return tenants.filter(
             tenant => {
@@ -520,20 +487,17 @@ document.addEventListener("DOMContentLoaded", () => {
                     )
                         .toLowerCase();
 
-
                 const email =
                     String(
                         tenant.email || ""
                     )
                         .toLowerCase();
 
-
                 const phone =
                     String(
                         tenant.phone || ""
                     )
                         .toLowerCase();
-
 
                 const matchesSearch =
                     !search ||
@@ -547,11 +511,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         search
                     );
 
-
                 const matchesStatus =
                     status === "ALL" ||
                     tenant.status === status;
-
 
                 return (
                     matchesSearch &&
@@ -567,7 +529,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const filtered =
             getFilteredTenants();
-
 
         if (!filtered.length) {
 
@@ -599,7 +560,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
 
         }
-
 
         tenantsList.innerHTML =
             filtered
@@ -742,26 +702,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
         tenantForm.reset();
 
-
         tenantIdInput.value =
             "";
-
 
         modalTitle.textContent =
             "Добавить арендатора";
 
-
         formMessage.textContent =
             "";
 
-
         renderPropertyOptions();
-
 
         tenantModal.classList.remove(
             "hidden"
         );
-
 
         setTimeout(
             () => {
@@ -785,7 +739,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     Number(tenantId)
             );
 
-
         if (!tenant) {
 
             showMessage(
@@ -797,43 +750,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         tenantIdInput.value =
             tenant.id;
-
 
         modalTitle.textContent =
             "Редактировать арендатора";
 
-
         fullNameInput.value =
             tenant.fullName || "";
-
 
         emailInput.value =
             tenant.email || "";
 
-
         phoneInput.value =
             tenant.phone || "";
-
 
         passportSeriesInput.value =
             tenant.passportSeries || "";
 
-
         passportNumberInput.value =
             tenant.passportNumber || "";
-
 
         statusInput.value =
             tenant.status ||
             "ACTIVE";
 
-
         notesInput.value =
             tenant.notes || "";
-
 
         passportIssuedAtInput.value =
             tenant.passportIssuedAt
@@ -842,10 +785,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 )
                 : "";
 
-
         let selectedPropertyId =
             "";
-
 
         if (
             Array.isArray(
@@ -859,20 +800,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         renderPropertyOptions(
             selectedPropertyId
         );
 
-
         formMessage.textContent =
             "";
-
 
         tenantModal.classList.remove(
             "hidden"
         );
-
 
         setTimeout(
             () => {
@@ -890,7 +827,6 @@ document.addEventListener("DOMContentLoaded", () => {
         tenantModal.classList.add(
             "hidden"
         );
-
 
         tenantForm.reset();
 
@@ -912,12 +848,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         const date =
             new Date(
                 `${value}T00:00:00`
             );
-
 
         if (
             Number.isNaN(
@@ -929,10 +863,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         const year =
             date.getFullYear();
-
 
         if (
             year < 1900 ||
@@ -942,7 +874,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return false;
 
         }
-
 
         return true;
 
@@ -954,14 +885,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         event.preventDefault();
 
-
         formMessage.textContent =
             "";
 
-
         const fullName =
             fullNameInput.value.trim();
-
 
         if (!fullName) {
 
@@ -972,10 +900,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         const email =
             emailInput.value.trim();
-
 
         if (
             email &&
@@ -989,10 +915,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         const passportDate =
             passportIssuedAtInput.value;
-
 
         if (
             !validateDate(
@@ -1007,10 +931,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         const selectedProperty =
             propertyIdInput.value;
-
 
         const data = {
 
@@ -1045,42 +967,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
         };
 
-
         const tenantId =
             tenantIdInput.value;
-
 
         const isEditing =
             Boolean(
                 tenantId
             );
 
-
         const url =
             isEditing
                 ? `/api/tenants/${tenantId}`
                 : "/api/tenants";
-
 
         const method =
             isEditing
                 ? "PUT"
                 : "POST";
 
-
         const oldButtonText =
             saveTenantButton.textContent;
-
 
         try {
 
             saveTenantButton.disabled =
                 true;
 
-
             saveTenantButton.textContent =
                 "Сохранение...";
-
 
             const result =
                 await apiRequest(
@@ -1100,9 +1014,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 );
 
-
             closeModal();
-
 
             showMessage(
                 result?.message ||
@@ -1113,7 +1025,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 )
             );
 
-
             await loadData();
 
         } catch (error) {
@@ -1123,7 +1034,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 error
             );
 
-
             formMessage.textContent =
                 error.message ||
                 "Не удалось сохранить арендатора";
@@ -1132,7 +1042,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             saveTenantButton.disabled =
                 false;
-
 
             saveTenantButton.textContent =
                 oldButtonText;
@@ -1152,13 +1061,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     Number(tenantId)
             );
 
-
         if (!tenant) {
 
             return;
 
         }
-
 
         const confirmed =
             window.confirm(
@@ -1167,13 +1074,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 "объект будет освобождён."
             );
 
-
         if (!confirmed) {
 
             return;
 
         }
-
 
         try {
 
@@ -1191,12 +1096,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 );
 
-
             showMessage(
                 result?.message ||
                 "Арендатор удалён"
             );
-
 
             await loadData();
 
@@ -1206,7 +1109,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Ошибка удаления:",
                 error
             );
-
 
             showMessage(
                 error.message ||
@@ -1297,36 +1199,30 @@ document.addEventListener("DOMContentLoaded", () => {
         openCreateModal
     );
 
-
     closeModalButton.addEventListener(
         "click",
         closeModal
     );
-
 
     cancelButton.addEventListener(
         "click",
         closeModal
     );
 
-
     tenantForm.addEventListener(
         "submit",
         saveTenant
     );
-
 
     searchInput.addEventListener(
         "input",
         renderTenants
     );
 
-
     statusFilter.addEventListener(
         "change",
         renderTenants
     );
-
 
     tenantsList.addEventListener(
         "click",
@@ -1337,21 +1233,17 @@ document.addEventListener("DOMContentLoaded", () => {
                     "[data-action]"
                 );
 
-
             if (!button) {
 
                 return;
 
             }
 
-
             const action =
                 button.dataset.action;
 
-
             const id =
                 button.dataset.id;
-
 
             if (
                 action === "edit"
@@ -1360,7 +1252,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 openEditModal(id);
 
             }
-
 
             if (
                 action === "delete"
@@ -1381,7 +1272,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     );
 
-
     tenantModal.addEventListener(
         "click",
         event => {
@@ -1397,7 +1287,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
     );
-
 
     document.addEventListener(
         "keydown",
@@ -1422,7 +1311,6 @@ document.addEventListener("DOMContentLoaded", () => {
             "logoutLink"
         );
 
-
     if (logoutLink) {
 
         logoutLink.addEventListener(
@@ -1430,7 +1318,6 @@ document.addEventListener("DOMContentLoaded", () => {
             event => {
 
                 event.preventDefault();
-
 
                 localStorage.removeItem(
                     "token"
@@ -1452,7 +1339,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     "user"
                 );
 
-
                 window.location.href =
                     "login.html";
 
@@ -1469,12 +1355,10 @@ document.addEventListener("DOMContentLoaded", () => {
         tenantMessage.textContent =
             message || "";
 
-
         tenantMessage.style.color =
             isError
                 ? "#f87171"
                 : "#4ade80";
-
 
         if (message) {
 
@@ -1502,20 +1386,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         const parts =
             name
                 .trim()
                 .split(/\s+/)
                 .filter(Boolean);
 
-
         if (!parts.length) {
 
             return "?";
 
         }
-
 
         if (parts.length === 1) {
 
@@ -1525,7 +1406,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         return (
             parts[0][0] +
             parts[1][0]
@@ -1533,14 +1413,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-
     function formatDateForInput(
         value
     ) {
 
         const date =
             new Date(value);
-
 
         if (
             Number.isNaN(
@@ -1552,10 +1430,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         const year =
             date.getFullYear();
-
 
         const month =
             String(
@@ -1565,7 +1441,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "0"
             );
 
-
         const day =
             String(
                 date.getDate()
@@ -1574,11 +1449,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 "0"
             );
 
-
         return `${year}-${month}-${day}`;
 
     }
-
 
     function escapeHtml(
         value

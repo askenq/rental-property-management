@@ -1,7 +1,41 @@
-/* Landing page – interactions */
 document.addEventListener('DOMContentLoaded', () => {
 
-  /* ── Mobile burger menu ── */
+  const THEME_KEY = 'rm_theme';
+  const themeBtn = document.getElementById('lnThemeToggle');
+
+  function applyLandingTheme(theme) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.body.setAttribute('data-theme', next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch (e) {}
+    if (themeBtn) {
+      themeBtn.setAttribute(
+        'title',
+        next === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
+      );
+      themeBtn.setAttribute(
+        'aria-label',
+        next === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
+      );
+    }
+  }
+
+  let initialTheme = 'light';
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'light') initialTheme = saved;
+  } catch (e) {}
+  applyLandingTheme(initialTheme);
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      applyLandingTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  }
+
   const burger = document.getElementById('navBurger');
   const navLinks = document.getElementById('navLinks');
   const navCta = document.querySelector('.ln-navbar__cta');
@@ -10,10 +44,8 @@ document.addEventListener('DOMContentLoaded', () => {
     burger.addEventListener('click', () => {
       const isOpen = navLinks.classList.toggle('is-open');
       if (navCta) navCta.classList.toggle('is-open', isOpen);
-      // animate burger → X
       burger.classList.toggle('is-open', isOpen);
     });
-    // close on link click
     navLinks.querySelectorAll('a').forEach(link => {
       link.addEventListener('click', () => {
         navLinks.classList.remove('is-open');
@@ -23,7 +55,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  /* ── Scroll‑reveal ── */
   const revealEls = document.querySelectorAll(
     '.ln-bento__card, .ln-benefit, .ln-mockup, .ln-gallery__item, .ln-about__inner, .ln-cta__inner'
   );
@@ -40,7 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   revealEls.forEach(el => io.observe(el));
 
-  /* ── Navbar background on scroll ── */
   const navbar = document.getElementById('navbar');
   if (navbar) {
     let ticking = false;

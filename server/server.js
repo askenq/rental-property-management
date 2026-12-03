@@ -26,7 +26,6 @@ import { sendWorkspace, sendWorkspaceMessage, sendWorkspaceSection } from "./wor
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
-
 const app = express();
 
 const PORT = Number(process.env.PORT || 3000);
@@ -52,7 +51,6 @@ if (!JWT_SECRET || JWT_SECRET.length < 32 || JWT_SECRET === "replace-with-a-rand
 
 }
 
-
 if (!process.env.DATABASE_URL) {
 
     console.error(
@@ -69,7 +67,6 @@ const adapter = new PrismaPg({
         process.env.DATABASE_URL
 
 });
-
 
 const prisma = new PrismaClient({
 
@@ -220,7 +217,6 @@ app.get(
 
                 });
 
-
             res.json(users);
 
         } catch (error) {
@@ -229,7 +225,6 @@ app.get(
                 "Ошибка получения пользователей:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -291,7 +286,6 @@ app.get(
 
                 });
 
-
             res.json(properties);
 
         } catch (error) {
@@ -300,7 +294,6 @@ app.get(
                 "Ошибка получения объектов:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -327,7 +320,6 @@ app.get(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -340,7 +332,6 @@ app.get(
                 });
 
             }
-
 
             const property =
                 await prisma.property.findFirst({
@@ -385,7 +376,6 @@ app.get(
 
                 });
 
-
             if (!property) {
 
                 return res.status(404).json({
@@ -397,7 +387,6 @@ app.get(
 
             }
 
-
             res.json(property);
 
         } catch (error) {
@@ -406,7 +395,6 @@ app.get(
                 "Ошибка получения объекта:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -442,7 +430,6 @@ app.post(
 
             } = req.body;
 
-
             if (
                 !name ||
                 !address ||
@@ -463,7 +450,6 @@ app.post(
 
             }
 
-
             const allowedTypes = [
 
                 "APARTMENT",
@@ -472,7 +458,6 @@ app.post(
 
             ];
 
-
             const allowedStatuses = [
 
                 "RENTED",
@@ -480,7 +465,6 @@ app.post(
                 "MAINTENANCE"
 
             ];
-
 
             if (
                 !allowedTypes.includes(type)
@@ -495,7 +479,6 @@ app.post(
 
             }
 
-
             if (
                 !allowedStatuses.includes(status)
             ) {
@@ -508,7 +491,6 @@ app.post(
                 });
 
             }
-
 
             const property =
                 await db.property.create({
@@ -548,7 +530,6 @@ app.post(
 
                 });
 
-
             res.status(201).json({
 
                 message:
@@ -564,7 +545,6 @@ app.post(
                 "Ошибка создания объекта:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -591,7 +571,6 @@ app.put(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -604,7 +583,6 @@ app.put(
                 });
 
             }
-
 
             const existingProperty =
                 await db.property.findFirst({
@@ -619,7 +597,6 @@ app.put(
 
                 });
 
-
             if (!existingProperty) {
 
                 return res.status(404).json({
@@ -630,7 +607,6 @@ app.put(
                 });
 
             }
-
 
             const {
 
@@ -646,7 +622,6 @@ app.put(
 
             } = req.body;
 
-
             const allowedTypes = [
 
                 "APARTMENT",
@@ -655,7 +630,6 @@ app.put(
 
             ];
 
-
             const allowedStatuses = [
 
                 "RENTED",
@@ -663,7 +637,6 @@ app.put(
                 "MAINTENANCE"
 
             ];
-
 
             if (
                 type &&
@@ -679,7 +652,6 @@ app.put(
 
             }
 
-
             if (
                 status &&
                 !allowedStatuses.includes(status)
@@ -693,7 +665,6 @@ app.put(
                 });
 
             }
-
 
             const property =
                 await db.property.update({
@@ -773,7 +744,6 @@ app.put(
 
                 });
 
-
             res.json({
 
                 message:
@@ -790,7 +760,6 @@ app.put(
                 "Ошибка изменения объекта:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -817,7 +786,6 @@ app.delete(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -830,7 +798,6 @@ app.delete(
                 });
 
             }
-
 
             const existingProperty =
                 await db.property.findFirst({
@@ -845,7 +812,6 @@ app.delete(
 
                 });
 
-
             if (!existingProperty) {
 
                 return res.status(404).json({
@@ -857,7 +823,6 @@ app.delete(
 
             }
 
-
             await db.property.delete({
 
                 where: {
@@ -867,7 +832,6 @@ app.delete(
                 }
 
             });
-
 
             res.json({
 
@@ -883,7 +847,6 @@ app.delete(
                 "Ошибка удаления объекта:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -948,7 +911,6 @@ app.get(
 
                 });
 
-
             res.json(tenants);
 
         } catch (error) {
@@ -957,7 +919,6 @@ app.get(
                 "Ошибка получения арендаторов:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -984,7 +945,6 @@ app.get(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -997,7 +957,6 @@ app.get(
                 });
 
             }
-
 
             const tenant =
                 await prisma.tenant.findFirst({
@@ -1037,7 +996,6 @@ app.get(
 
                 });
 
-
             if (!tenant) {
 
                 return res.status(404).json({
@@ -1049,7 +1007,6 @@ app.get(
 
             }
 
-
             res.json(tenant);
 
         } catch (error) {
@@ -1058,7 +1015,6 @@ app.get(
                 "Ошибка получения арендатора:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -1183,7 +1139,6 @@ app.post(
     })
 );
 
-
 app.post(
     "/api/tenants",
     authenticateToken,
@@ -1206,7 +1161,6 @@ app.post(
 
             } = req.body;
 
-
             if (
                 !fullName ||
                 !fullName.trim()
@@ -1220,7 +1174,6 @@ app.post(
                 });
 
             }
-
 
             if (
                 email &&
@@ -1237,7 +1190,6 @@ app.post(
 
             }
 
-
             const allowedStatuses = [
 
                 "ACTIVE",
@@ -1245,11 +1197,9 @@ app.post(
 
             ];
 
-
             const tenantStatus =
                 status ||
                 "ACTIVE";
-
 
             if (
                 !allowedStatuses.includes(
@@ -1266,10 +1216,8 @@ app.post(
 
             }
 
-
             let parsedPassportDate =
                 null;
-
 
             if (
                 passportIssuedAt
@@ -1279,7 +1227,6 @@ app.post(
                     new Date(
                         `${passportIssuedAt}T00:00:00`
                     );
-
 
                 if (
                     Number.isNaN(
@@ -1296,14 +1243,11 @@ app.post(
 
                 }
 
-
                 const currentYear =
                     new Date().getFullYear();
 
-
                 const year =
                     date.getFullYear();
-
 
                 if (
                     year < 1900 ||
@@ -1319,16 +1263,13 @@ app.post(
 
                 }
 
-
                 parsedPassportDate =
                     date;
 
             }
 
-
             let property =
                 null;
-
 
             if (
                 propertyId !== undefined &&
@@ -1340,7 +1281,6 @@ app.post(
                     Number(
                         propertyId
                     );
-
 
                 if (
                     Number.isNaN(
@@ -1357,7 +1297,6 @@ app.post(
 
                 }
 
-
                 property =
                     await db.property.findFirst({
 
@@ -1372,7 +1311,6 @@ app.post(
 
                     });
 
-
                 if (!property) {
 
                     return res.status(404).json({
@@ -1383,7 +1321,6 @@ app.post(
                     });
 
                 }
-
 
                 if (
                     property.tenantId
@@ -1399,7 +1336,6 @@ app.post(
                 }
 
             }
-
 
             if (!property && req.user.role === "MANAGER") {
                 return res.status(400).json({ message: "Выберите назначенный вам объект" });
@@ -1455,7 +1391,6 @@ app.post(
 
                             });
 
-
                         if (property) {
 
                             await tx.property.update({
@@ -1484,11 +1419,9 @@ app.post(
 
                         }
 
-
                         return createdTenant;
 
                     })(db);
-
 
             res.status(201).json({
 
@@ -1505,7 +1438,6 @@ app.post(
                 "Ошибка создания арендатора:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -1532,7 +1464,6 @@ app.put(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -1545,7 +1476,6 @@ app.put(
                 });
 
             }
-
 
             const existingTenant =
                 await db.tenant.findFirst({
@@ -1566,7 +1496,6 @@ app.put(
 
                 });
 
-
             if (!existingTenant) {
 
                 return res.status(404).json({
@@ -1577,7 +1506,6 @@ app.put(
                 });
 
             }
-
 
             const {
 
@@ -1593,7 +1521,6 @@ app.put(
 
             } = req.body;
 
-
             if (
                 fullName !== undefined &&
                 !fullName.trim()
@@ -1607,7 +1534,6 @@ app.put(
                 });
 
             }
-
 
             if (
                 email &&
@@ -1624,14 +1550,12 @@ app.put(
 
             }
 
-
             const allowedStatuses = [
 
                 "ACTIVE",
                 "INACTIVE"
 
             ];
-
 
             if (
                 status !== undefined &&
@@ -1649,10 +1573,8 @@ app.put(
 
             }
 
-
             let parsedPassportDate =
                 undefined;
-
 
             if (
                 passportIssuedAt !== undefined
@@ -1673,7 +1595,6 @@ app.put(
                             `${passportIssuedAt}T00:00:00`
                         );
 
-
                     if (
                         Number.isNaN(
                             date.getTime()
@@ -1689,14 +1610,11 @@ app.put(
 
                     }
 
-
                     const currentYear =
                         new Date().getFullYear();
 
-
                     const year =
                         date.getFullYear();
-
 
                     if (
                         year < 1900 ||
@@ -1712,7 +1630,6 @@ app.put(
 
                     }
 
-
                     parsedPassportDate =
                         date;
 
@@ -1720,10 +1637,8 @@ app.put(
 
             }
 
-
             let newProperty =
                 undefined;
-
 
             if (
                 propertyId !== undefined
@@ -1738,7 +1653,6 @@ app.put(
                         Number(
                             propertyId
                         );
-
 
                     if (
                         Number.isNaN(
@@ -1755,7 +1669,6 @@ app.put(
 
                     }
 
-
                     newProperty =
                         await db.property.findFirst({
 
@@ -1771,7 +1684,6 @@ app.put(
 
                         });
 
-
                     if (!newProperty) {
 
                         return res.status(404).json({
@@ -1782,7 +1694,6 @@ app.put(
                         });
 
                     }
-
 
                     if (
                         newProperty.tenantId &&
@@ -1806,7 +1717,6 @@ app.put(
                 }
 
             }
-
 
             const updatedTenant =
                 await (async (tx) => {
@@ -1846,7 +1756,6 @@ app.put(
 
                             }
 
-
                             if (
                                 newProperty
                             ) {
@@ -1880,7 +1789,6 @@ app.put(
                             }
 
                         }
-
 
                         const tenant =
                             await tx.tenant.update({
@@ -1964,7 +1872,6 @@ app.put(
 
                             });
 
-
                         if (
                             fullName !== undefined
                         ) {
@@ -1989,11 +1896,9 @@ app.put(
 
                         }
 
-
                         return tenant;
 
                     })(db);
-
 
             res.json({
 
@@ -2011,7 +1916,6 @@ app.put(
                 "Ошибка изменения арендатора:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -2038,7 +1942,6 @@ app.delete(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -2051,7 +1954,6 @@ app.delete(
                 });
 
             }
-
 
             const tenant =
                 await db.tenant.findFirst({
@@ -2072,7 +1974,6 @@ app.delete(
 
                 });
 
-
             if (!tenant) {
 
                 return res.status(404).json({
@@ -2083,7 +1984,6 @@ app.delete(
                 });
 
             }
-
 
             await (async (tx) => {
 
@@ -2118,7 +2018,6 @@ app.delete(
 
                     }
 
-
                     await tx.tenant.delete({
 
                         where: {
@@ -2130,7 +2029,6 @@ app.delete(
                     });
 
                 })(db);
-
 
             res.json({
 
@@ -2146,7 +2044,6 @@ app.delete(
                 "Ошибка удаления арендатора:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -2228,7 +2125,6 @@ app.get(
 
                 });
 
-
             res.json(contracts);
 
         } catch (error) {
@@ -2237,7 +2133,6 @@ app.get(
                 "Ошибка получения договоров:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -2264,7 +2159,6 @@ app.get(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -2277,7 +2171,6 @@ app.get(
                 });
 
             }
-
 
             const contract =
                 await prisma.contract.findFirst({
@@ -2348,7 +2241,6 @@ app.get(
 
                 });
 
-
             if (!contract) {
 
                 return res.status(404).json({
@@ -2360,7 +2252,6 @@ app.get(
 
             }
 
-
             res.json(contract);
 
         } catch (error) {
@@ -2369,7 +2260,6 @@ app.get(
                 "Ошибка получения договора:",
                 error
             );
-
 
             res.status(500).json({
 
@@ -2493,7 +2383,6 @@ app.post(
 
             } = req.body;
 
-
             if (
                 !number ||
                 !number.trim()
@@ -2508,7 +2397,6 @@ app.post(
 
             }
 
-
             if (!startDate) {
 
                 return res.status(400).json({
@@ -2520,7 +2408,6 @@ app.post(
 
             }
 
-
             if (!endDate) {
 
                 return res.status(400).json({
@@ -2531,7 +2418,6 @@ app.post(
                 });
 
             }
-
 
             if (
                 rent === undefined ||
@@ -2548,7 +2434,6 @@ app.post(
 
             }
 
-
             if (
                 propertyId === undefined ||
                 propertyId === null ||
@@ -2563,7 +2448,6 @@ app.post(
                 });
 
             }
-
 
             if (
                 tenantId === undefined ||
@@ -2583,18 +2467,15 @@ app.post(
             const contractNumber =
                 number.trim();
 
-
             const parsedStartDate =
                 new Date(
                     `${startDate}T00:00:00`
                 );
 
-
             const parsedEndDate =
                 new Date(
                     `${endDate}T00:00:00`
                 );
-
 
             if (
                 Number.isNaN(
@@ -2614,7 +2495,6 @@ app.post(
 
             }
 
-
             if (
                 parsedEndDate <
                 parsedStartDate
@@ -2632,14 +2512,12 @@ app.post(
             const numericRent =
                 Number(rent);
 
-
             const numericDeposit =
                 deposit === undefined ||
                 deposit === null ||
                 deposit === ""
                     ? null
                     : Number(deposit);
-
 
             if (
                 !Number.isFinite(
@@ -2656,7 +2534,6 @@ app.post(
                 });
 
             }
-
 
             if (
                 numericDeposit !== null &&
@@ -2680,7 +2557,6 @@ app.post(
             let numericPaymentDay =
                 null;
 
-
             if (
                 paymentDay !== undefined &&
                 paymentDay !== null &&
@@ -2689,7 +2565,6 @@ app.post(
 
                 numericPaymentDay =
                     Number(paymentDay);
-
 
                 if (
                     !Number.isInteger(
@@ -2719,11 +2594,9 @@ app.post(
 
             ];
 
-
             const contractStatus =
                 status ||
                 "DRAFT";
-
 
             if (
                 !allowedStatuses.includes(
@@ -2754,7 +2627,6 @@ app.post(
 
                 });
 
-
             if (!property) {
 
                 return res.status(404).json({
@@ -2780,7 +2652,6 @@ app.post(
                     }
 
                 });
-
 
             if (!tenant) {
 
@@ -2877,11 +2748,9 @@ app.post(
 
                         }
 
-
                         return createdContract;
 
                     })(db);
-
 
             res.status(201).json({
 
@@ -2900,7 +2769,6 @@ app.post(
                 error
             );
 
-
             if (
                 error?.code ===
                 "P2002"
@@ -2914,7 +2782,6 @@ app.post(
                 });
 
             }
-
 
             res.status(500).json({
 
@@ -2941,7 +2808,6 @@ app.put(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -2954,7 +2820,6 @@ app.put(
                 });
 
             }
-
 
             const existingContract =
                 await db.contract.findFirst({
@@ -2970,7 +2835,6 @@ app.put(
 
                 });
 
-
             if (!existingContract) {
 
                 return res.status(404).json({
@@ -2981,7 +2845,6 @@ app.put(
                 });
 
             }
-
 
             const {
 
@@ -3012,12 +2875,10 @@ app.put(
 
             }
 
-
             const newNumber =
                 number !== undefined
                     ? number.trim()
                     : existingContract.number;
-
 
             if (
                 number !== undefined
@@ -3044,7 +2905,6 @@ app.put(
 
                     });
 
-
                 if (duplicate) {
 
                     return res.status(409).json({
@@ -3061,10 +2921,8 @@ app.put(
             let newStartDate =
                 existingContract.startDate;
 
-
             let newEndDate =
                 existingContract.endDate;
-
 
             if (
                 startDate !== undefined
@@ -3077,7 +2935,6 @@ app.put(
 
             }
 
-
             if (
                 endDate !== undefined
             ) {
@@ -3088,7 +2945,6 @@ app.put(
                     );
 
             }
-
 
             if (
                 Number.isNaN(
@@ -3108,7 +2964,6 @@ app.put(
 
             }
 
-
             if (
                 newEndDate <
                 newStartDate
@@ -3126,14 +2981,12 @@ app.put(
             let newRent =
                 existingContract.rent;
 
-
             if (
                 rent !== undefined
             ) {
 
                 newRent =
                     Number(rent);
-
 
                 if (
                     !Number.isFinite(
@@ -3156,7 +3009,6 @@ app.put(
             let newDeposit =
                 existingContract.deposit;
 
-
             if (
                 deposit !== undefined
             ) {
@@ -3166,7 +3018,6 @@ app.put(
                     deposit === ""
                         ? null
                         : Number(deposit);
-
 
                 if (
                     newDeposit !== null &&
@@ -3192,7 +3043,6 @@ app.put(
             let newPaymentDay =
                 existingContract.paymentDay;
 
-
             if (
                 paymentDay !== undefined
             ) {
@@ -3202,7 +3052,6 @@ app.put(
                     paymentDay === ""
                         ? null
                         : Number(paymentDay);
-
 
                 if (
                     newPaymentDay !== null &&
@@ -3235,12 +3084,10 @@ app.put(
 
             ];
 
-
             const newStatus =
                 status !== undefined
                     ? status
                     : existingContract.status;
-
 
             if (
                 !allowedStatuses.includes(
@@ -3260,7 +3107,6 @@ app.put(
             let newPropertyId =
                 existingContract.propertyId;
 
-
             let property =
                 await db.property.findFirst({
 
@@ -3276,14 +3122,12 @@ app.put(
 
                 });
 
-
             if (
                 propertyId !== undefined
             ) {
 
                 newPropertyId =
                     Number(propertyId);
-
 
                 if (
                     Number.isNaN(
@@ -3300,7 +3144,6 @@ app.put(
 
                 }
 
-
                 property =
                     await db.property.findFirst({
 
@@ -3315,7 +3158,6 @@ app.put(
                         }
 
                     });
-
 
                 if (!property) {
 
@@ -3333,7 +3175,6 @@ app.put(
             let newTenantId =
                 existingContract.tenantId;
 
-
             let tenant =
                 await db.tenant.findFirst({
 
@@ -3349,14 +3190,12 @@ app.put(
 
                 });
 
-
             if (
                 tenantId !== undefined
             ) {
 
                 newTenantId =
                     Number(tenantId);
-
 
                 if (
                     Number.isNaN(
@@ -3373,7 +3212,6 @@ app.put(
 
                 }
 
-
                 tenant =
                     await db.tenant.findFirst({
 
@@ -3388,7 +3226,6 @@ app.put(
                         }
 
                     });
-
 
                 if (!tenant) {
 
@@ -3405,7 +3242,6 @@ app.put(
 
             const updatedContract =
                 await (async (tx) => {
-
 
                         if (
                             newPropertyId !==
@@ -3432,7 +3268,6 @@ app.put(
                                     }
 
                                 });
-
 
                             if (!otherContract) {
 
@@ -3463,8 +3298,6 @@ app.put(
                             }
 
                         }
-
-
 
                         const contract =
                             await tx.contract.update({
@@ -3525,8 +3358,6 @@ app.put(
 
                             });
 
-
-
                         if (
                             newStatus ===
                             "ACTIVE"
@@ -3573,7 +3404,6 @@ app.put(
 
                                 });
 
-
                             if (
                                 !anotherActiveContract
                             ) {
@@ -3606,11 +3436,9 @@ app.put(
 
                         }
 
-
                         return contract;
 
                     })(db);
-
 
             res.json({
 
@@ -3630,7 +3458,6 @@ app.put(
                 error
             );
 
-
             if (
                 error?.code ===
                 "P2002"
@@ -3645,7 +3472,6 @@ app.put(
 
             }
 
-
             res.status(500).json({
 
                 message:
@@ -3657,8 +3483,6 @@ app.put(
 
     })
 );
-
-
 
 app.delete(
     "/api/contracts/:id",
@@ -3673,7 +3497,6 @@ app.delete(
                     req.params.id
                 );
 
-
             if (
                 Number.isNaN(id)
             ) {
@@ -3686,7 +3509,6 @@ app.delete(
                 });
 
             }
-
 
             const contract =
                 await db.contract.findFirst({
@@ -3701,7 +3523,6 @@ app.delete(
 
                 });
 
-
             if (!contract) {
 
                 return res.status(404).json({
@@ -3712,7 +3533,6 @@ app.delete(
                 });
 
             }
-
 
             await (async (tx) => {
 
@@ -3725,8 +3545,6 @@ app.delete(
                         }
 
                     });
-
-
 
                     const activeContract =
                         await tx.contract.findFirst({
@@ -3742,7 +3560,6 @@ app.delete(
                             }
 
                         });
-
 
                     if (!activeContract) {
 
@@ -3774,7 +3591,6 @@ app.delete(
 
                 })(db);
 
-
             res.json({
 
                 message:
@@ -3789,7 +3605,6 @@ app.delete(
                 "Ошибка удаления договора:",
                 error
             );
-
 
             res.status(500).json({
 

@@ -1,4 +1,3 @@
-
 import express from "express";
 import { propertyScope, requestScope, writePortfolio } from "../portfolio.js";
 

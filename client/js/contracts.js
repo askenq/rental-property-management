@@ -157,7 +157,6 @@ async function apiRequest(
     const token =
         getToken();
 
-
     const headers = {
 
         "Content-Type":
@@ -167,14 +166,12 @@ async function apiRequest(
 
     };
 
-
     if (token) {
 
         headers.Authorization =
             `Bearer ${token}`;
 
     }
-
 
     const response =
         await fetch(
@@ -188,9 +185,7 @@ async function apiRequest(
             }
         );
 
-
     let data = null;
-
 
     try {
 
@@ -202,7 +197,6 @@ async function apiRequest(
         data = null;
 
     }
-
 
     if (
         response.status === 401
@@ -223,7 +217,6 @@ async function apiRequest(
 
     }
 
-
     if (
         !response.ok
     ) {
@@ -236,7 +229,6 @@ async function apiRequest(
         );
 
     }
-
 
     return data;
 
@@ -255,7 +247,6 @@ document.addEventListener(
 
 function bindEvents() {
 
-
     addContractButton.addEventListener(
         "click",
         () => {
@@ -265,18 +256,15 @@ function bindEvents() {
         }
     );
 
-
     closeModalButton.addEventListener(
         "click",
         closeModal
     );
 
-
     cancelModalButton.addEventListener(
         "click",
         closeModal
     );
-
 
     contractModal.addEventListener(
         "click",
@@ -294,36 +282,30 @@ function bindEvents() {
         }
     );
 
-
     contractForm.addEventListener(
         "submit",
         handleSubmit
     );
-
 
     searchInput.addEventListener(
         "input",
         renderContracts
     );
 
-
     statusFilter.addEventListener(
         "change",
         renderContracts
     );
-
 
     startDate.addEventListener(
         "change",
         validateDates
     );
 
-
     endDate.addEventListener(
         "change",
         validateDates
     );
-
 
     logoutButton.addEventListener(
         "click",
@@ -361,7 +343,6 @@ async function loadData() {
 
         `;
 
-
         const [
             contractsData,
             tenantsData,
@@ -382,14 +363,12 @@ async function loadData() {
 
         ]);
 
-
         contracts =
             Array.isArray(
                 contractsData
             )
                 ? contractsData
                 : [];
-
 
         tenants =
             Array.isArray(
@@ -398,14 +377,12 @@ async function loadData() {
                 ? tenantsData
                 : [];
 
-
         properties =
             Array.isArray(
                 propertiesData
             )
                 ? propertiesData
                 : [];
-
 
         fillTenantSelect();
 
@@ -421,7 +398,6 @@ async function loadData() {
             "Ошибка загрузки договоров:",
             error
         );
-
 
         contractsList.innerHTML = `
 
@@ -461,7 +437,6 @@ function fillTenantSelect(
 
     `;
 
-
     tenants.forEach(
         (tenant) => {
 
@@ -470,14 +445,11 @@ function fillTenantSelect(
                     "option"
                 );
 
-
             option.value =
                 tenant.id;
 
-
             option.textContent =
                 tenant.fullName;
-
 
             if (
                 selectedId !== null &&
@@ -489,7 +461,6 @@ function fillTenantSelect(
                     true;
 
             }
-
 
             tenantId.appendChild(
                 option
@@ -512,7 +483,6 @@ function fillPropertySelect(
 
     `;
 
-
     properties.forEach(
         (property) => {
 
@@ -521,14 +491,11 @@ function fillPropertySelect(
                     "option"
                 );
 
-
             option.value =
                 property.id;
 
-
             option.textContent =
                 `${property.name} — ${property.address}`;
-
 
             if (
                 selectedId !== null &&
@@ -540,7 +507,6 @@ function fillPropertySelect(
                     true;
 
             }
-
 
             propertyId.appendChild(
                 option
@@ -556,14 +522,12 @@ function updateStatistics() {
     const total =
         contracts.length;
 
-
     const active =
         contracts.filter(
             (contract) =>
                 contract.status ===
                 "ACTIVE"
         ).length;
-
 
     const finished =
         contracts.filter(
@@ -574,24 +538,19 @@ function updateStatistics() {
                 "TERMINATED"
         ).length;
 
-
     const expiring =
         contracts.filter(
             isExpiringSoon
         ).length;
 
-
     totalContracts.textContent =
         total;
-
 
     activeContracts.textContent =
         active;
 
-
     expiringContracts.textContent =
         expiring;
-
 
     finishedContracts.textContent =
         finished;
@@ -611,7 +570,6 @@ function isExpiringSoon(
 
     }
 
-
     if (
         !contract.endDate
     ) {
@@ -620,21 +578,17 @@ function isExpiringSoon(
 
     }
 
-
     const endDateValue =
         new Date(
             contract.endDate
         );
 
-
     const now =
         new Date();
-
 
     const difference =
         endDateValue.getTime() -
         now.getTime();
-
 
     const days =
         difference /
@@ -644,7 +598,6 @@ function isExpiringSoon(
             60 *
             24
         );
-
 
     return (
         days >= 0 &&
@@ -660,10 +613,8 @@ function renderContracts() {
             .trim()
             .toLowerCase();
 
-
     const selectedStatus =
         statusFilter.value;
-
 
     const filtered =
         contracts.filter(
@@ -673,21 +624,17 @@ function renderContracts() {
                     contract.tenant?.fullName ||
                     "";
 
-
                 const propertyName =
                     contract.property?.name ||
                     "";
-
 
                 const propertyAddress =
                     contract.property?.address ||
                     "";
 
-
                 const number =
                     contract.number ||
                     "";
-
 
                 const matchesSearch =
                     !search ||
@@ -704,12 +651,10 @@ function renderContracts() {
                         .toLowerCase()
                         .includes(search);
 
-
                 const matchesStatus =
                     !selectedStatus ||
                     contract.status ===
                     selectedStatus;
-
 
                 return (
                     matchesSearch &&
@@ -718,7 +663,6 @@ function renderContracts() {
 
             }
         );
-
 
     if (
         filtered.length === 0
@@ -756,7 +700,6 @@ function renderContracts() {
 
     }
 
-
     contractsList.innerHTML =
         filtered
             .map(
@@ -774,52 +717,43 @@ function renderContractCard(
         contract.tenant?.fullName ||
         "Арендатор не указан";
 
-
     const propertyName =
         contract.property?.name ||
         "Объект не указан";
 
-
     const propertyAddress =
         contract.property?.address ||
         "";
-
 
     const statusText =
         getStatusText(
             contract.status
         );
 
-
     const statusClass =
         getStatusClass(
             contract.status
         );
-
 
     const start =
         formatDate(
             contract.startDate
         );
 
-
     const end =
         formatDate(
             contract.endDate
         );
-
 
     const rentValue =
         formatMoney(
             contract.rent
         );
 
-
     const expiring =
         isExpiringSoon(
             contract
         );
-
 
     return `
 
@@ -830,7 +764,6 @@ function renderContractCard(
             <div class="contract-card-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             </div>
-
 
             <div class="contract-card-main">
 
@@ -849,7 +782,6 @@ function renderContractCard(
                     </span>
 
                 </div>
-
 
                 <div class="contract-card-subtitle">
 
@@ -884,7 +816,6 @@ function renderContractCard(
 
             </div>
 
-
             <div class="contract-card-finance">
 
                 <strong>
@@ -896,7 +827,6 @@ function renderContractCard(
                 </span>
 
             </div>
-
 
             <div class="contract-card-dates">
 
@@ -916,7 +846,6 @@ function renderContractCard(
 
             </div>
 
-
             <div class="contract-card-actions">
 
                 <button
@@ -928,7 +857,6 @@ function renderContractCard(
                 >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                 </button>
-
 
                 <button
                     type="button"
@@ -957,23 +885,19 @@ contractsList.addEventListener(
                 "[data-action]"
             );
 
-
         if (!button) {
 
             return;
 
         }
 
-
         const id =
             Number(
                 button.dataset.id
             );
 
-
         const action =
             button.dataset.action;
-
 
         if (
             action === "edit"
@@ -984,7 +908,6 @@ contractsList.addEventListener(
             );
 
         }
-
 
         if (
             action === "delete"
@@ -1004,37 +927,28 @@ function openCreateModal() {
     editingContractId =
         null;
 
-
     modalTitle.textContent =
         "Новый договор";
-
 
     contractId.value =
         "";
 
-
     contractForm.reset();
-
 
     fillTenantSelect();
 
     fillPropertySelect();
 
-
     contractStatus.value =
         "DRAFT";
 
-
     hideFormError();
-
 
     contractModal.hidden =
         false;
 
-
     document.body.style.overflow =
         "hidden";
-
 
     contractNumber.focus();
 
@@ -1051,88 +965,70 @@ async function openEditModal(
                 `/api/contracts/${id}`
             );
 
-
         if (!contract) {
 
             return;
 
         }
 
-
         editingContractId =
             id;
-
 
         modalTitle.textContent =
             "Редактировать договор";
 
-
         contractId.value =
             contract.id;
-
 
         contractNumber.value =
             contract.number ||
             "";
 
-
         fillTenantSelect(
             contract.tenantId
         );
 
-
         fillPropertySelect(
             contract.propertyId
         );
-
 
         startDate.value =
             toInputDate(
                 contract.startDate
             );
 
-
         endDate.value =
             toInputDate(
                 contract.endDate
             );
 
-
         rent.value =
             contract.rent ??
             "";
-
 
         deposit.value =
             contract.deposit ??
             "";
 
-
         paymentDay.value =
             contract.paymentDay ??
             "";
-
 
         contractStatus.value =
             contract.status ||
             "DRAFT";
 
-
         contractNotes.value =
             contract.notes ||
             "";
 
-
         hideFormError();
-
 
         contractModal.hidden =
             false;
 
-
         document.body.style.overflow =
             "hidden";
-
 
         contractNumber.focus();
 
@@ -1151,10 +1047,8 @@ function closeModal() {
     contractModal.hidden =
         true;
 
-
     document.body.style.overflow =
         "";
-
 
     editingContractId =
         null;
@@ -1167,9 +1061,7 @@ async function handleSubmit(
 
     event.preventDefault();
 
-
     hideFormError();
-
 
     if (
         !startDate.value ||
@@ -1184,7 +1076,6 @@ async function handleSubmit(
 
     }
 
-
     if (
         endDate.value <
         startDate.value
@@ -1198,7 +1089,6 @@ async function handleSubmit(
 
     }
 
-
     if (
         !tenantId.value
     ) {
@@ -1211,7 +1101,6 @@ async function handleSubmit(
 
     }
 
-
     if (
         !propertyId.value
     ) {
@@ -1223,7 +1112,6 @@ async function handleSubmit(
         return;
 
     }
-
 
     const payload = {
 
@@ -1265,7 +1153,6 @@ async function handleSubmit(
 
     };
 
-
     try {
 
         const button =
@@ -1273,14 +1160,11 @@ async function handleSubmit(
                 "saveContractButton"
             );
 
-
         button.disabled =
             true;
 
-
         button.textContent =
             "Сохранение...";
-
 
         if (
             editingContractId
@@ -1326,9 +1210,7 @@ async function handleSubmit(
 
         }
 
-
         closeModal();
-
 
         await loadData();
 
@@ -1345,10 +1227,8 @@ async function handleSubmit(
                 "saveContractButton"
             );
 
-
         button.disabled =
             false;
-
 
         button.textContent =
             "Сохранить договор";
@@ -1368,13 +1248,11 @@ async function deleteContract(
                 Number(id)
         );
 
-
     if (!contract) {
 
         return;
 
     }
-
 
     const confirmed =
         confirm(
@@ -1383,13 +1261,11 @@ async function deleteContract(
 
         );
 
-
     if (!confirmed) {
 
         return;
 
     }
-
 
     try {
 
@@ -1406,7 +1282,6 @@ async function deleteContract(
 
         );
 
-
         await loadData();
 
     } catch (error) {
@@ -1422,7 +1297,6 @@ async function deleteContract(
 function validateDates() {
 
     hideFormError();
-
 
     if (
         startDate.value &&
@@ -1459,7 +1333,6 @@ function getStatusText(
 
     };
 
-
     return (
         statuses[status] ||
         status ||
@@ -1467,7 +1340,6 @@ function getStatusText(
     );
 
 }
-
 
 function getStatusClass(
     status
@@ -1489,7 +1361,6 @@ function getStatusClass(
 
     };
 
-
     return (
         classes[status] ||
         "draft"
@@ -1507,12 +1378,10 @@ function formatDate(
 
     }
 
-
     const date =
         new Date(
             value
         );
-
 
     if (
         Number.isNaN(
@@ -1524,7 +1393,6 @@ function formatDate(
 
     }
 
-
     return new Intl.DateTimeFormat(
         "ru-RU"
     ).format(
@@ -1532,7 +1400,6 @@ function formatDate(
     );
 
 }
-
 
 function toInputDate(
     value
@@ -1544,12 +1411,10 @@ function toInputDate(
 
     }
 
-
     const date =
         new Date(
             value
         );
-
 
     if (
         Number.isNaN(
@@ -1561,10 +1426,8 @@ function toInputDate(
 
     }
 
-
     const year =
         date.getFullYear();
-
 
     const month =
         String(
@@ -1574,7 +1437,6 @@ function toInputDate(
             "0"
         );
 
-
     const day =
         String(
             date.getDate()
@@ -1582,7 +1444,6 @@ function toInputDate(
             2,
             "0"
         );
-
 
     return `${year}-${month}-${day}`;
 
@@ -1595,7 +1456,6 @@ function formatMoney(
     const number =
         Number(value);
 
-
     if (
         !Number.isFinite(
             number
@@ -1605,7 +1465,6 @@ function formatMoney(
         return "0 ₽";
 
     }
-
 
     return (
         new Intl.NumberFormat(
@@ -1633,7 +1492,6 @@ function showFormError(
         false;
 
 }
-
 
 function hideFormError() {
 

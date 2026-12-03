@@ -1,4 +1,3 @@
-
 let tenantPayments = [];
 
 document.addEventListener("DOMContentLoaded", () => {

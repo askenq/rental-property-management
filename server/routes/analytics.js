@@ -5,7 +5,6 @@ import { contractScope, paymentScope, propertyScope, requestScope, tenantScope }
 export default function createAnalyticsRouter(prisma) {
     const router = Router();
 
-
     router.get("/", async (req, res) => {
         try {
             const allowedPeriods = [3, 6, 12];

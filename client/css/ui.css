@@ -1,4 +1,3 @@
-
 .topbar {
     position: sticky;
     top: 0;
@@ -221,7 +220,8 @@
 .tenant-stat-card strong,
 .request-stat-card > strong,
 .kpi-value {
-    font-family: var(--font-mono) !important;
+    font-family: inherit !important;
+    font-variant-numeric: tabular-nums;
     font-size: 21px !important;
     font-weight: 600 !important;
     letter-spacing: -0.03em !important;
@@ -509,7 +509,11 @@
 .tenant-property { margin-top: 2px !important; font-size: 12px !important; }
 .tenants-list > .loading, .tenants-list > .empty-state { border: 0 !important; }
 
-.contract-card, .request-card { padding: 13px 18px !important; }
+.contract-card {
+    grid-template-columns: minmax(260px, 1.6fr) minmax(160px, 0.8fr) minmax(190px, 1fr) auto !important;
+    padding: 13px 18px !important;
+}
+.request-card { padding: 13px 18px !important; }
 .contract-action, .request-action-button { width: 30px !important; height: 30px !important; }
 
 .payment-panel .panel-header,

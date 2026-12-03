@@ -241,7 +241,6 @@ test("workspace roles, company scope and independent browser panels", { timeout:
     assert.deepEqual(expectStatus(await client(base, "/api/company", { session: outsiderSession }), 200).counts,
         { properties: 0, contracts: 0, requests: 0, payments: 0 });
 
-
     expectStatus(await client(base, "/api/admin/users", { session: managerSession }), 403);
     expectStatus(await client(base, "/api/admin/companies", { session: tenantSession }), 403);
     expectStatus(await client(base, "/api/company/metrics", { session: ownerSession }), 403);

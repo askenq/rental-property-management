@@ -479,7 +479,6 @@ model LockCommand {
   @@ignore
 }
 
-
 model LockLeaseGrant {
   contractId Int @id
   contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
