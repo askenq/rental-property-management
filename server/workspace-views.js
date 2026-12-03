@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 
-const view = name => readFileSync(new URL(`./views/${name}.html`, import.meta.url), "utf8");
+const view = name => readFileSync(
+    import.meta.url
+        ? new URL(`./views/${name}.html`, import.meta.url)
+        : path.join(process.cwd(), "server", "views", `${name}.html`),
+    "utf8"
+);
 const layout = view("workspace");
 const icons = {
     overview: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',

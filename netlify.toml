@@ -1,6 +1,9 @@
 [build]
-  command = "npm --prefix server ci && npm --prefix server run db:generate"
+  command = "PUPPETEER_SKIP_DOWNLOAD=true npm --prefix server ci && npm --prefix server run db:generate && ln -sfn server/node_modules node_modules"
   publish = "client"
+
+[build.environment]
+  PUPPETEER_SKIP_DOWNLOAD = "true"
 
 [functions]
   directory = "netlify/functions"

@@ -32,8 +32,9 @@ const PORT = Number(process.env.PORT || 3000);
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
-const __filename =
-    fileURLToPath(import.meta.url);
+const __filename = import.meta.url
+    ? fileURLToPath(import.meta.url)
+    : path.join(process.cwd(), "server", "server.js");
 
 const __dirname =
     path.dirname(__filename);
@@ -166,7 +167,10 @@ app.use(express.json());
 app.get("/assets/rental-pdf/:file", (req, res) => {
     const file = req.params.file;
     if (file !== "pdf.mjs" && file !== "pdf.worker.mjs") return res.sendStatus(404);
-    return res.sendFile(fileURLToPath(import.meta.resolve(`pdfjs-dist/build/${file}`)));
+    if (typeof import.meta.resolve === "function") {
+        return res.sendFile(fileURLToPath(import.meta.resolve(`pdfjs-dist/build/${file}`)));
+    }
+    return res.sendFile(path.join(process.cwd(), "node_modules", "pdfjs-dist", "build", file));
 });
 
 app.use(
