@@ -27,12 +27,6 @@ async function initializeTenantDashboard() {
         return;
     }
 
-    const logoutButton = document.getElementById("logoutButton");
-
-    if (logoutButton) {
-        logoutButton.addEventListener("click", logout);
-    }
-
     try {
         const response = await fetch("/api/tenant/dashboard", {
             headers: {
@@ -301,14 +295,4 @@ function showTenantMessage(message, isError = false) {
     element.textContent = message;
     element.classList.toggle("error", isError);
     element.hidden = false;
-}
-
-function logout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("jwt");
-    localStorage.removeItem("user");
-
-    window.location.href = "/pages/login.html";
 }

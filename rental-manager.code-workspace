@@ -1,0 +1,9 @@
+{
+    "folders": [
+        { "name": "Rental Manager", "path": "." }
+    ],
+    "settings": {
+        "files.exclude": { "**/node_modules": true },
+        "files.encoding": "utf8"
+    }
+}

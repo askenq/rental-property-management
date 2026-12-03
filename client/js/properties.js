@@ -75,6 +75,11 @@ function setupAddButton() {
 
     }
 
+    if (getSavedUser()?.role === "MANAGER") {
+        button.hidden = true;
+        return;
+    }
+
 
     button.addEventListener(
         "click",
@@ -169,6 +174,12 @@ function setupModal() {
 
 
     if (form) {
+        form.addEventListener("invalid", event => {
+            showPropertyFieldError(event.target.id, event.target.validationMessage, false);
+        }, true);
+        form.addEventListener("input", event => {
+            if (event.target.getAttribute("aria-invalid") === "true") clearPropertyFieldError(event.target);
+        });
 
         form.addEventListener(
             "submit",
@@ -390,6 +401,16 @@ async function loadProperties() {
 
         renderProperties();
 
+        const url = new URL(location.href);
+        const editId = Number(url.searchParams.get("edit"));
+        const selected = properties.find(property => property.id === editId);
+        if (selected) {
+            url.searchParams.delete("edit");
+            history.replaceState(null, "", url);
+            openPropertyModal(selected);
+            document.getElementById("propertyName").focus();
+        }
+
     } catch (error) {
 
         console.error(
@@ -411,8 +432,10 @@ async function loadProperties() {
                     )}
                 </p>
 
+                <button type="button" class="outline-button" id="retryProperties">Повторить</button>
             </div>
         `;
+        grid.querySelector("#retryProperties").addEventListener("click", loadProperties);
 
     }
 
@@ -626,7 +649,12 @@ function createPropertyCard(
         imageClass = "image-ochre";
     }
 
-    const image = `<img class="property-photo" src="${photoUrl}" alt="${escapeHtml(property.name)}" loading="lazy" onerror="this.style.display='none'">`;
+    const image = `<img class="property-photo" src="${photoUrl}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+    const propertyName = escapeHtml(property.name);
+    const owner = getSavedUser()?.role === "OWNER";
+    const propertyTitle = getSavedUser()?.company
+        ? `<a class="property-detail-link" href="/company/properties/${property.id}">${propertyName}</a>`
+        : propertyName;
 
     article.innerHTML = `
 
@@ -656,9 +684,7 @@ function createPropertyCard(
                 <div>
 
                     <h2>
-                        ${escapeHtml(
-                            property.name
-                        )}
+                        ${propertyTitle}
                     </h2>
 
                     <p>
@@ -684,6 +710,15 @@ function createPropertyCard(
                     </button>
 
 
+                    ${owner ? `<button
+                        type="button"
+                        class="more-button"
+                        data-property-manager="${property.id}"
+                        aria-label="Назначения управляющего"
+                        title="Назначения управляющего"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2m1-12h5m-2.5-2.5v5"/></svg>
+                    </button>
                     <button
                         type="button"
                         class="more-button delete-property"
@@ -691,7 +726,7 @@ function createPropertyCard(
                         title="Удалить"
                     >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                    </button>
+                    </button>` : ""}
 
                 </div>
 
@@ -1212,7 +1247,7 @@ async function handlePropertySubmit(
 
     if (!name) {
 
-        showFormMessage(
+        showPropertyFieldError("propertyName",
             "Введите название объекта."
         );
 
@@ -1223,7 +1258,7 @@ async function handlePropertySubmit(
 
     if (!address) {
 
-        showFormMessage(
+        showPropertyFieldError("propertyAddress",
             "Введите адрес объекта."
         );
 
@@ -1234,7 +1269,7 @@ async function handlePropertySubmit(
 
     if (!type) {
 
-        showFormMessage(
+        showPropertyFieldError("propertyTypeInput",
             "Выберите тип объекта."
         );
 
@@ -1245,7 +1280,7 @@ async function handlePropertySubmit(
 
     if (!status) {
 
-        showFormMessage(
+        showPropertyFieldError("propertyStatusInput",
             "Выберите статус объекта."
         );
 
@@ -1259,7 +1294,7 @@ async function handlePropertySubmit(
         rooms < 0
     ) {
 
-        showFormMessage(
+        showPropertyFieldError("propertyRooms",
             "Введите корректное количество комнат."
         );
 
@@ -1273,7 +1308,7 @@ async function handlePropertySubmit(
         area <= 0
     ) {
 
-        showFormMessage(
+        showPropertyFieldError("propertyArea",
             "Введите корректную площадь."
         );
 
@@ -1287,7 +1322,7 @@ async function handlePropertySubmit(
         floor < 0
     ) {
 
-        showFormMessage(
+        showPropertyFieldError("propertyFloor",
             "Введите корректный этаж."
         );
 
@@ -1301,7 +1336,7 @@ async function handlePropertySubmit(
         rent < 0
     ) {
 
-        showFormMessage(
+        showPropertyFieldError("propertyRent",
             "Введите корректную арендную плату."
         );
 
@@ -1524,6 +1559,9 @@ function setText(
 
 
 function clearFormMessage() {
+    for (const field of document.querySelectorAll('#propertyForm [aria-invalid="true"]')) {
+        clearPropertyFieldError(field);
+    }
 
     const message =
         document.getElementById(
@@ -1543,6 +1581,27 @@ function clearFormMessage() {
 
 }
 
+function clearPropertyFieldError(field) {
+    document.getElementById(`${field.id}Error`)?.remove();
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+}
+
+function showPropertyFieldError(id, text, focus = true) {
+    const field = document.getElementById(id);
+    let message = document.getElementById(`${id}Error`);
+    if (!message) {
+        message = document.createElement("span");
+        message.id = `${id}Error`;
+        message.className = "property-field-error";
+        message.setAttribute("role", "alert");
+        field.after(message);
+    }
+    message.textContent = text;
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", message.id);
+    if (focus) field.focus();
+}
 
 function showFormMessage(
     text

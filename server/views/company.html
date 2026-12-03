@@ -1,0 +1,41 @@
+<header class="workspace-heading workspace-company-intro">
+    <div>
+        <p class="workspace-company-context">Кабинет управляющей компании</p>
+        <h1 id="companyTitle">@@company@@</h1>
+    </div>
+    <a class="primary-button workspace-link workspace-intro-link" href="/rentals/manage">Публикации и договоры <span aria-hidden="true">→</span></a>
+</header>
+
+<section class="workspace-panel" id="companyMetrics" aria-labelledby="metricsHeading">
+    <header class="workspace-section-heading"><h2 id="metricsHeading">Сводка</h2></header>
+    <nav class="workspace-metrics" data-block-content aria-label="Сводка по портфелю" hidden>
+        <a class="workspace-metric" href="/pages/properties.html"><span>Объекты</span><strong data-count="properties">—</strong><small>В управлении</small></a>
+        <a class="workspace-metric" href="/pages/contracts.html"><span>Договоры</span><strong data-count="contracts">—</strong><small>Активные</small></a>
+        <a class="workspace-metric" href="/pages/requests.html"><span>Заявки</span><strong data-count="requests">—</strong><small>Открытые</small></a>
+        <a class="workspace-metric" href="/pages/payments.html"><span>Платежи</span><strong data-count="payments">—</strong><small>Ожидают оплаты</small></a>
+    </nav>
+    <div class="workspace-block-state">
+        <p data-block-status role="status">Загрузка сводки…</p>
+        <button class="secondary-button" type="button" data-block-retry hidden>Повторить</button>
+    </div>
+</section>
+
+<section class="workspace-panel" id="companyPortfolio" aria-labelledby="portfolioHeading">
+    <header class="workspace-section-heading">
+        <h2 id="portfolioHeading">Недавние объекты</h2>
+        <a class="secondary-button workspace-link" href="/pages/properties.html">Все объекты</a>
+    </header>
+    <div data-block-content hidden>
+        <div class="workspace-scroll" id="portfolioScroll">
+            <table class="workspace-table" id="portfolioTable" aria-labelledby="portfolioHeading">
+                <thead><tr><th scope="col">Объект</th><th scope="col">Статус</th></tr></thead>
+                <tbody id="portfolioRows"></tbody>
+            </table>
+        </div>
+        <p class="workspace-empty workspace-muted" id="emptyPortfolio" hidden>У компании пока нет объектов.</p>
+    </div>
+    <div class="workspace-block-state">
+        <p data-block-status role="status">Загрузка объектов…</p>
+        <button class="secondary-button" type="button" data-block-retry hidden>Повторить</button>
+    </div>
+</section>

@@ -1,7 +1,8 @@
 
 import express from "express";
+import { propertyScope, requestScope, writePortfolio } from "../portfolio.js";
 
-export default function createRequestsRouter(prisma, authenticateToken) {
+export default function createRequestsRouter(prisma, auth) {
     const router = express.Router();
 
     const statuses = [
@@ -28,17 +29,28 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         "OTHER"
     ];
 
-    function getOwnerId(req) {
-        return Number(req.user?.userId ?? req.user?.id);
+    function findAssignee(db, id, property) {
+        return db.user.findFirst({
+            where: {
+                id,
+                workspace: null,
+                blockedAt: null,
+                OR: [{ id: property.managerId ?? 0, role: "MANAGER" }, { id: property.ownerId, role: "OWNER" }]
+            },
+            select: { id: true }
+        });
+    }
+
+    function tenantForProperty(db, id, property) {
+        return db.tenant.findFirst({ where: {
+            id, ownerId: property.ownerId,
+            OR: [{ properties: { some: { id: property.id } } }, { contracts: { some: { propertyId: property.id } } }]
+        }, select: { id: true } });
     }
 
     function parseId(value) {
         const id = Number(value);
         return Number.isInteger(id) && id > 0 ? id : null;
-    }
-
-    function validateOwnerId(ownerId) {
-        return Number.isInteger(ownerId) && ownerId > 0;
     }
 
     function validateRequestBody(body, partial = false) {
@@ -131,19 +143,12 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     };
 
-    router.get("/", authenticateToken, async (req, res) => {
+    router.get("/", async (req, res) => {
         try {
-            const ownerId = getOwnerId(req);
-
-            if (!validateOwnerId(ownerId)) {
-                return res.status(401).json({
-                    message: "Не удалось определить пользователя"
-                });
-            }
 
             const { status, priority, type, search } = req.query;
 
-            const where = { ownerId };
+            const where = requestScope(req.user);
 
             if (status && status !== "ALL") {
                 if (!statuses.includes(status)) {
@@ -224,7 +229,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
 
                 prisma.request.groupBy({
                     by: ["status"],
-                    where: { ownerId },
+                    where: requestScope(req.user),
                     _count: { _all: true }
                 })
             ]);
@@ -261,9 +266,8 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     });
 
-    router.get("/:id", authenticateToken, async (req, res) => {
+    router.get("/:id", async (req, res) => {
         try {
-            const ownerId = getOwnerId(req);
             const id = parseId(req.params.id);
 
             if (!id) {
@@ -273,7 +277,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
             }
 
             const request = await prisma.request.findFirst({
-                where: { id, ownerId },
+                where: { id, ...requestScope(req.user) },
                 include: includeRequest
             });
 
@@ -293,15 +297,8 @@ export default function createRequestsRouter(prisma, authenticateToken) {
         }
     });
 
-    router.post("/", authenticateToken, async (req, res) => {
+    router.post("/", writePortfolio(prisma, auth, async (req, res, db) => {
         try {
-            const ownerId = getOwnerId(req);
-
-            if (!validateOwnerId(ownerId)) {
-                return res.status(401).json({
-                    message: "Не удалось определить пользователя"
-                });
-            }
 
             const errors = validateRequestBody(req.body);
 
@@ -319,14 +316,16 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 });
             }
 
-            const property = await prisma.property.findFirst({
+            const property = await db.property.findFirst({
                 where: {
                     id: propertyId,
-                    ownerId
+                    ...propertyScope(req.user)
                 },
                 select: {
                     id: true,
-                    tenantId: true
+                    tenantId: true,
+                    ownerId: true,
+                    managerId: true
                 }
             });
 
@@ -341,13 +340,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
             if (req.body.tenantId !== undefined && req.body.tenantId !== null) {
                 tenantId = parseId(req.body.tenantId);
 
-                const tenant = await prisma.tenant.findFirst({
-                    where: {
-                        id: tenantId,
-                        ownerId
-                    },
-                    select: { id: true }
-                });
+                const tenant = tenantId && await tenantForProperty(db, tenantId, property);
 
                 if (!tenant) {
                     return res.status(400).json({
@@ -366,32 +359,23 @@ export default function createRequestsRouter(prisma, authenticateToken) {
             ) {
                 assignedToId = parseId(req.body.assignedToId);
 
-                const assignee = await prisma.user.findUnique({
-                    where: { id: assignedToId },
-                    select: {
-                        id: true,
-                        role: true
-                    }
-                });
+                const assignee = assignedToId ? await findAssignee(db, assignedToId, property) : null;
 
-                if (
-                    !assignee ||
-                    !["OWNER", "MANAGER"].includes(assignee.role)
-                ) {
+                if (!assignee) {
                     return res.status(400).json({
                         message: "Ответственный пользователь не найден"
                     });
                 }
             }
 
-            const request = await prisma.request.create({
+            const request = await db.request.create({
                 data: {
                     title: req.body.title.trim(),
                     description: req.body.description.trim(),
                     type: req.body.type || "OTHER",
                     status: "NEW",
                     priority: req.body.priority || "NORMAL",
-                    ownerId,
+                    ownerId: property.ownerId,
                     propertyId,
                     tenantId,
                     assignedToId
@@ -410,11 +394,10 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 message: "Не удалось создать заявку"
             });
         }
-    });
+    }));
 
-    router.put("/:id", authenticateToken, async (req, res) => {
+    router.put("/:id", writePortfolio(prisma, auth, async (req, res, db) => {
         try {
-            const ownerId = getOwnerId(req);
             const id = parseId(req.params.id);
 
             if (!id) {
@@ -423,8 +406,8 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 });
             }
 
-            const existing = await prisma.request.findFirst({
-                where: { id, ownerId }
+            const existing = await db.request.findFirst({
+                where: { id, ...requestScope(req.user) }, include: { property: true }
             });
 
             if (!existing) {
@@ -442,6 +425,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
             }
 
             const data = {};
+            let property = existing.property;
 
             if (req.body.title !== undefined) {
                 data.title = req.body.title.trim();
@@ -476,14 +460,17 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                     });
                 }
 
-                const property = await prisma.property.findFirst({
+                property = await db.property.findFirst({
                     where: {
                         id: propertyId,
-                        ownerId
+                        ownerId: existing.ownerId,
+                        ...propertyScope(req.user)
                     },
                     select: {
                         id: true,
-                        tenantId: true
+                        tenantId: true,
+                        ownerId: true,
+                        managerId: true
                     }
                 });
 
@@ -506,15 +493,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 } else {
                     const tenantId = parseId(req.body.tenantId);
 
-                    const tenant = tenantId
-                        ? await prisma.tenant.findFirst({
-                            where: {
-                                id: tenantId,
-                                ownerId
-                            },
-                            select: { id: true }
-                        })
-                        : null;
+                    const tenant = tenantId && await tenantForProperty(db, tenantId, property);
 
                     if (!tenant) {
                         return res.status(400).json({
@@ -532,20 +511,9 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 } else {
                     const assignedToId = parseId(req.body.assignedToId);
 
-                    const assignee = assignedToId
-                        ? await prisma.user.findUnique({
-                            where: { id: assignedToId },
-                            select: {
-                                id: true,
-                                role: true
-                            }
-                        })
-                        : null;
+                    const assignee = assignedToId ? await findAssignee(db, assignedToId, property) : null;
 
-                    if (
-                        !assignee ||
-                        !["OWNER", "MANAGER"].includes(assignee.role)
-                    ) {
+                    if (!assignee) {
                         return res.status(400).json({
                             message: "Ответственный пользователь не найден"
                         });
@@ -555,7 +523,10 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 }
             }
 
-            const request = await prisma.request.update({
+            if (data.propertyId && req.body.assignedToId === undefined && existing.assignedToId
+                && !await findAssignee(db, existing.assignedToId, property)) data.assignedToId = null;
+
+            const request = await db.request.update({
                 where: { id },
                 data,
                 include: includeRequest
@@ -572,11 +543,10 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 message: "Не удалось обновить заявку"
             });
         }
-    });
+    }));
 
-    router.delete("/:id", authenticateToken, async (req, res) => {
+    router.delete("/:id", writePortfolio(prisma, auth, async (req, res, db) => {
         try {
-            const ownerId = getOwnerId(req);
             const id = parseId(req.params.id);
 
             if (!id) {
@@ -585,8 +555,8 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 });
             }
 
-            const existing = await prisma.request.findFirst({
-                where: { id, ownerId },
+            const existing = await db.request.findFirst({
+                where: { id, ...requestScope(req.user) },
                 select: { id: true }
             });
 
@@ -596,7 +566,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 });
             }
 
-            await prisma.request.delete({
+            await db.request.delete({
                 where: { id }
             });
 
@@ -610,7 +580,7 @@ export default function createRequestsRouter(prisma, authenticateToken) {
                 message: "Не удалось удалить заявку"
             });
         }
-    });
+    }));
 
     return router;
 }

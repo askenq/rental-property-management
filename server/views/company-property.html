@@ -1,0 +1,25 @@
+<header class="workspace-heading">
+    <div>
+        <a class="workspace-back" href="/company">← Кабинет компании</a>
+        <h1 id="propertyTitle">Карточка объекта</h1>
+        <p id="propertyAddress" hidden></p>
+    </div>
+    <div class="workspace-actions">
+        <a class="secondary-button workspace-link" href="/pages/properties.html">Все объекты</a>
+        <a class="primary-button workspace-link" id="editCompanyProperty" hidden>Редактировать</a>
+    </div>
+</header>
+
+<section class="workspace-panel" id="propertySection" aria-labelledby="propertyHeading">
+    <header class="workspace-section-heading"><h2 id="propertyHeading">Сведения об объекте</h2></header>
+    <dl class="workspace-facts" data-block-content hidden>
+        <div><dt>Тип</dt><dd id="propertyType">—</dd></div>
+        <div><dt>Статус аренды</dt><dd id="occupancy">—</dd></div>
+        <div><dt>Площадь</dt><dd id="propertyArea">—</dd></div>
+        <div><dt>Аренда в месяц</dt><dd id="propertyRent">—</dd></div>
+    </dl>
+    <div class="workspace-block-state">
+        <p data-block-status role="status">Загрузка объекта…</p>
+        <button class="secondary-button" type="button" data-block-retry hidden>Повторить</button>
+    </div>
+</section>

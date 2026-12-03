@@ -1,0 +1,236 @@
+.rental-main {
+    max-width: 1120px;
+    margin-inline: auto;
+    padding: clamp(16px, 4vw, 48px);
+}
+
+.rental-home {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--primary);
+}
+
+.rental-balance {
+    display: grid;
+    gap: 4px;
+    padding: 12px 18px;
+}
+
+.rental-balance strong {
+    font-size: 20px;
+}
+
+.rental-section h2,
+.rental-section p,
+.rental-card h3,
+.rental-dialog h2 {
+    margin: 0;
+}
+
+.rental-section h2 + p,
+.rental-card h3 + p {
+    margin-top: 4px;
+}
+
+.rental-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+}
+
+.rental-card {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+
+.rental-card dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+}
+
+.rental-card dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.rental-card dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+}
+
+.rental-main .rental-listing-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.rental-wide {
+    grid-column: 1 / -1;
+}
+
+.rental-listing-form label,
+.rental-dialog label {
+    display: grid;
+    gap: 6px;
+}
+
+.rental-listing-form :is(input, select, textarea),
+.rental-dialog :is(select, input[type="password"]) {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.rental-dialog [hidden],
+.rental-main .rental-listing-form[hidden] {
+    display: none;
+}
+
+.rental-dialog {
+    width: min(1240px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: clamp(12px, 2vw, 20px);
+    overflow: auto;
+}
+
+.rental-dialog-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(244px, 304px);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: min(1000px, calc(100dvh - 68px));
+    gap: 16px;
+}
+
+.rental-document-actions,
+.rental-dialog form {
+    display: grid;
+    justify-items: stretch;
+    align-content: start;
+    min-width: 0;
+    gap: 12px;
+}
+
+.rental-document-actions {
+    grid-column: 2;
+    overflow: auto;
+    padding: 2px;
+}
+
+.rental-dialog form button {
+    justify-self: start;
+}
+
+.rental-dialog-heading {
+    grid-column: 1 / -1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.rental-preview {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.rental-pdf-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+.rental-pdf-toolbar button {
+    min-height: 40px;
+    padding: 6px 10px;
+}
+
+.rental-pdf-toolbar [aria-pressed="true"] {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.rental-pdf-page {
+    display: grid;
+    place-items: start center;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-gutter: stable both-edges;
+    padding: 12px;
+    background: var(--surface-secondary, var(--border));
+}
+
+.rental-pdf-page canvas {
+    display: block;
+    background: #fff;
+    box-shadow: 0 1px 6px #0002;
+}
+
+.rental-dialog .rental-consent {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 10px;
+}
+
+.rental-consent input {
+    margin-top: 3px;
+    width: 18px;
+    height: 18px;
+}
+
+.rental-main button:disabled,
+.rental-dialog button:disabled {
+    opacity: .6;
+    cursor: default;
+}
+
+.rental-dialog input[type="file"] {
+    max-width: 100%;
+    font: inherit;
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+    .rental-dialog-body {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        height: auto;
+    }
+
+    .rental-preview {
+        height: clamp(220px, 56dvh, 620px);
+    }
+
+    .rental-document-actions {
+        grid-column: 1;
+        overflow: visible;
+    }
+}
+
+@media (max-width: 520px) {
+    .rental-main .rental-listing-form {
+        grid-template-columns: 1fr;
+    }
+}
