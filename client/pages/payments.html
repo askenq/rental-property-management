@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="../css/sidebar.css">
     <link rel="stylesheet" href="../css/payments.css">
     <link rel="stylesheet" href="../css/ui.css">
+    <link rel="stylesheet" href="../css/workspaces.css">
     <script src="../js/config.js"></script>
     <script src="../js/theme.js"></script>
 </head>
@@ -122,7 +123,7 @@
 
                 <article class="stat-card">
                     <div class="stat-top">
-                        <span class="stat-label">Ожидается</span>
+                        <span class="stat-label">Задолженность</span>
                         <span class="stat-icon blue">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         </span>
@@ -184,9 +185,12 @@
                     <select id="statusFilter" aria-label="Фильтр по статусу">
                         <option value="ALL">Все статусы</option>
                         <option value="PENDING">Ожидаются</option>
+                        <option value="PARTIAL">Оплачены частично</option>
                         <option value="PAID">Оплачены</option>
                         <option value="OVERDUE">Просрочены</option>
                     </select>
+                    <label class="workspace-field payment-period">Срок с<input type="date" id="paymentFrom" aria-label="Начало периода начисления"></label>
+                    <label class="workspace-field payment-period">По дату<input type="date" id="paymentTo" aria-label="Конец периода начисления"></label>
                 </div>
 
                 <div class="table-wrap">
@@ -213,7 +217,10 @@
 
                 <div class="table-footer">
                     <span id="resultsCount">Загрузка...</span>
-                    <span>Синхронизировано с базой данных</span>
+                    <div class="workspace-actions" id="paymentPages" hidden>
+                        <button class="btn btn-secondary" type="button" id="previousPayments">Назад</button>
+                        <button class="btn btn-secondary" type="button" id="nextPayments">Далее</button>
+                    </div>
                 </div>
             </section>
 
@@ -231,7 +238,36 @@
         </main>
     </div>
 
+    <dialog class="workspace-dialog" id="paymentDialog" aria-labelledby="paymentDialogTitle">
+        <form id="receiptForm" novalidate>
+            <h2 id="paymentDialogTitle"></h2>
+            <p id="receiptBalance" class="workspace-muted"></p>
+            <div class="receipt-entry" id="receiptEntry">
+                <label class="workspace-field">Получено, ₽
+                    <input name="amount" inputmode="decimal" maxlength="12" aria-describedby="receiptAmountError">
+                    <span class="workspace-field-error" data-field-error="amount" id="receiptAmountError" role="alert"></span>
+                </label>
+                <label class="workspace-field">Дата получения
+                    <input name="receivedOn" type="date" aria-describedby="receiptDateError">
+                    <span class="workspace-field-error" data-field-error="receivedOn" id="receiptDateError" role="alert"></span>
+                </label>
+                <button class="btn btn-primary" type="submit">Записать оплату</button>
+            </div>
+            <p class="workspace-notice" data-form-error data-kind="error" role="alert"></p>
+            <p class="workspace-notice" id="receiptNotice" data-kind="success" role="status"></p>
+            <div>
+                <h3>История оплат</h3>
+                <p id="emptyReceipts" class="workspace-muted">Оплат пока нет.</p>
+                <ul class="workspace-details" id="receiptHistory"></ul>
+            </div>
+            <div class="workspace-actions">
+                <button class="btn btn-secondary" type="button" id="closePaymentDialog">Закрыть</button>
+            </div>
+        </form>
+    </dialog>
+
     <script src="../js/common.js"></script>
+    <script src="../js/workspace-block.js"></script>
     <script src="../js/payments.js"></script>
 </body>
 </html>

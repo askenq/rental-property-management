@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@@title@@ — Rental Manager</title>
+    <script src="/js/theme.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg">
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/sidebar.css">
+    <link rel="stylesheet" href="/css/ui.css">
+    <link rel="stylesheet" href="/css/workspaces.css">
+    <link rel="stylesheet" href="/css/workspace-layout.css">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/workspace-shell.js" defer></script>
+    <script src="/js/workspace-block.js" defer></script>
+    @@script@@
+</head>
+<body class="workspace-theme">
+<a class="workspace-skip" href="#workspace">К содержимому</a>
+<div class="workspace-shell">
+    @@sidebar@@
+    <main id="workspace" class="workspace-main" tabindex="-1">
+        @@toolbar@@
+        <div class="workspace-flow">@@content@@</div>
+    </main>
+</div>
+</body>
+</html>

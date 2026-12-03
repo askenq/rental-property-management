@@ -1,0 +1,14 @@
+ALTER TYPE "UserRole" ADD VALUE 'ADMIN';
+
+CREATE TABLE "ManagementCompany" (
+    "id" SERIAL NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL UNIQUE,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "workspaceOwnerId" INTEGER NOT NULL UNIQUE REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+ALTER TABLE "User" ADD COLUMN "companyId" INTEGER REFERENCES "ManagementCompany"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+CREATE INDEX "User_companyId_idx" ON "User"("companyId");
+ALTER TABLE "User" ADD CONSTRAINT "User_companyId_manager_check" CHECK ("companyId" IS NULL OR "role" = 'MANAGER');
+
+ALTER TABLE "LockCommand" ADD COLUMN "failureReason" TEXT;

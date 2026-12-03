@@ -373,3 +373,9 @@
         grid-template-columns: 1fr;
     }
 }
+.rental-dashboard-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--primary);
+}

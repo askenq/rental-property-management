@@ -1,0 +1,206 @@
+.workspace-main {
+    min-width: 0;
+}
+
+.workspace-main [hidden] {
+    display: none;
+}
+
+.workspace-flow {
+    display: grid;
+    gap: 24px;
+}
+
+.workspace-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.workspace-heading h1 {
+    margin: 0 0 4px;
+    font-size: clamp(25px, 3.5vw, 36px);
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+}
+
+.workspace-heading p,
+.workspace-muted {
+    color: var(--text-secondary);
+}
+
+.workspace-heading p,
+.workspace-panel p {
+    margin: 0;
+}
+
+.workspace-panel {
+    min-width: 0;
+    padding: clamp(14px, 3vw, 24px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.workspace-panel header,
+.workspace-panel form,
+.workspace-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.workspace-panel header {
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.workspace-panel h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.workspace-main :is(button, input, select, .workspace-link) {
+    min-height: 44px;
+}
+
+.workspace-main :focus-visible,
+.workspace-dialog :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+
+.workspace-main :is(button, .workspace-metric, .workspace-link):hover:not(:disabled) {
+    border-color: var(--primary);
+}
+
+.workspace-link {
+    display: inline-flex;
+    align-items: center;
+    color: var(--primary-dark);
+    font-weight: 700;
+    text-underline-offset: 3px;
+}
+
+.workspace-link.primary-button {
+    color: var(--on-primary);
+    text-decoration: none;
+}
+
+.workspace-notice {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.workspace-notice:empty {
+    display: none;
+}
+
+.workspace-notice[data-kind="error"] {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger);
+}
+
+.workspace-notice[data-kind="warning"] {
+    background: var(--warning-soft);
+    border-color: var(--warning-border);
+    color: var(--text);
+}
+
+.workspace-notice[data-kind="success"] {
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success);
+}
+
+.workspace-dialog {
+    width: min(440px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    margin: auto;
+    padding: 22px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.workspace-dialog::backdrop {
+    background: rgba(14, 11, 8, .6);
+}
+
+.workspace-dialog form,
+.workspace-field {
+    display: grid;
+    gap: 12px;
+}
+
+.workspace-field {
+    gap: 4px;
+    font-weight: 700;
+}
+
+.workspace-field[hidden] {
+    display: none;
+}
+
+.workspace-field :is(input, select) {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-weight: 500;
+}
+
+.workspace-dialog h2,
+.workspace-dialog p {
+    margin: 0;
+}
+
+.workspace-dialog button {
+    min-height: 44px;
+}
+
+.workspace-skip {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 120;
+    padding: 12px;
+    color: var(--text);
+    background: var(--surface);
+    transform: translateY(-160%);
+}
+
+.workspace-skip:focus {
+    transform: translateY(0);
+}
+
+.workspace-main button:disabled,
+.workspace-dialog button:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+@media (max-width: 640px) {
+    .workspace-flow {
+        gap: 16px;
+    }
+
+    .workspace-main .topbar-crumbs strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}

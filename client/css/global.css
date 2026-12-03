@@ -1,5 +1,74 @@
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --bg: #F3EFE9;
+    --bg-elevated: #FAF7F2;
+    --surface: #FFFFFF;
+    --surface-hover: #F8F4EE;
+    --surface-soft: #EDE7DE;
+    --surface-warm: #E2DACF;
+
+    --sidebar-bg: #171412;
+    --sidebar-border: #28231F;
+    --sidebar-text: #F5F1EB;
+    --sidebar-muted: #9A9188;
+    --sidebar-hover: rgba(255, 248, 240, 0.06);
+    --sidebar-active: rgba(212, 108, 66, 0.16);
+
+    --topbar-bg: rgba(243, 239, 233, 0.84);
+
+    --text: #171412;
+    --text-secondary: #534C45;
+    --text-muted: #867D74;
+
+    --border: #E5DED4;
+    --border-strong: #CFC6B9;
+    --border-subtle: #F0EAE1;
+
+    --primary: #BE512B;
+    --primary-hover: #AB4722;
+    --primary-dark: #853315;
+    --primary-soft: rgba(196, 86, 45, 0.10);
+    --primary-border: rgba(196, 86, 45, 0.28);
+    --on-primary: #FFFFFF;
+
+    --accent: #1B6B4F;
+    --accent-hover: #14533D;
+    --accent-soft: rgba(27, 107, 79, 0.10);
+    --accent-border: rgba(27, 107, 79, 0.25);
+    --brass: #B57B20;
+
+    --success: #1B6B4F;
+    --success-soft: #E9F5F0;
+    --success-border: #BFE2D4;
+
+    --warning: #B57B20;
+    --warning-soft: #FDF4E3;
+    --warning-border: #F0D6A8;
+
+    --danger: #B8332A;
+    --danger-soft: #FCECEB;
+    --danger-border: #F0C2BE;
+
+    --shadow-sm: 0 1px 2px rgba(23, 20, 18, 0.04), 0 2px 6px rgba(23, 20, 18, 0.03);
+    --shadow-md: 0 8px 24px -6px rgba(23, 20, 18, 0.09), 0 2px 6px rgba(23, 20, 18, 0.04);
+    --shadow-lg: 0 24px 64px -12px rgba(23, 20, 18, 0.22);
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+
+    --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-serif: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --transition: 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 :root,
-[data-theme="dark"] {
+:root[data-theme="dark"] {
     color-scheme: dark;
 
     --bg: #0C0D0E;

@@ -39,13 +39,21 @@ function getSavedUser() {
     }
 }
 
-function logout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("jwt");
-    localStorage.removeItem("user");
-    window.location.href = appUrl("pages/login.html");
+async function logout() {
+    const token = getToken();
+    try {
+        const response = await fetch(API_URL + "/api/auth/logout", {
+            method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            signal: AbortSignal.timeout(5000)
+        });
+        if (!response.ok) throw new Error("Logout failed");
+    } catch {
+        window.alert("Не удалось завершить сессию. Повторите выход.");
+        return;
+    }
+    for (const key of ["token", "authToken", "accessToken", "jwt", "user"]) localStorage.removeItem(key);
+    window.location.replace(typeof appUrl === "function" ? appUrl("pages/login.html") : "/pages/login.html");
 }
 
 function formatMoney(value) {
@@ -60,6 +68,7 @@ function escapeHtml(value) {
 
 function getRoleName(role) {
     const roles = {
+        ADMIN: "Администратор",
         OWNER: "Владелец",
         MANAGER: "Управляющий",
         TENANT: "Арендатор"
@@ -67,6 +76,17 @@ function getRoleName(role) {
     return roles[role] || role || "Пользователь";
 }
 
+function propertyStatusLabel(status) {
+    const labels = { RENTED: "Сдан", AVAILABLE: "Свободен", MAINTENANCE: "На обслуживании" };
+    return labels[status] || "—";
+}
+
+function accountHome(user) {
+    if (user?.role === "ADMIN") return "/admin";
+    if (user?.role === "MANAGER" && user.company) return "/company";
+    if (user?.role === "TENANT") return "/pages/tenantDashboard.html";
+    return "/index.html";
+}
 function getInitials(name) {
     if (!name) return "?";
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -79,7 +99,7 @@ async function apiRequest(url, options = {}) {
     const token = getToken();
     if (!token) {
         logout();
-        throw new Error("Требуется авторизация");
+        throw Object.assign(new Error("Требуется авторизация"), { status: 401 });
     }
 
     const response = await fetch(`${API_URL}${url}`, {
@@ -98,13 +118,21 @@ async function apiRequest(url, options = {}) {
         data = null;
     }
 
-    if (response.status === 401 || response.status === 403) {
-        logout();
-        throw new Error("Сессия закончилась. Выполните вход снова.");
+    if (response.status === 401) {
+        void logout();
+
+        throw Object.assign(new Error("Сессия закончилась. Выполните вход снова."), { status: 401 });
     }
 
     if (!response.ok) {
-        throw new Error(data?.message || "Ошибка сервера");
+        const error = new Error(
+            data?.message ||
+            "Ошибка сервера"
+        );
+        error.status = response.status;
+        error.outcome = data?.outcome;
+        error.field = data?.field;
+        throw error;
     }
 
     return data;
@@ -156,6 +184,26 @@ const RM_ICONS = {
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
 };
+
+function bindApplicationMenu(sidebar, toggle) {
+    function setOpen(open) {
+        sidebar.dataset.menuOpen = String(open);
+        toggle.setAttribute("aria-expanded", String(open));
+    }
+
+    setOpen(false);
+    toggle.addEventListener("click", () => setOpen(sidebar.dataset.menuOpen === "false"));
+    sidebar.addEventListener("keydown", event => {
+        if (event.key === "Escape" && sidebar.dataset.menuOpen === "true") {
+            setOpen(false);
+            toggle.focus();
+        }
+    });
+    document.addEventListener("pointerdown", event => {
+        if (sidebar.dataset.menuOpen === "true" && !sidebar.contains(event.target)) setOpen(false);
+    });
+    return () => setOpen(false);
+}
 
 const RM_PAGE_META = {
     "index.html": { title: "Обзор", crumb: "Главная" },

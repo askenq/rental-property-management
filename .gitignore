@@ -1,10 +1,13 @@
 # Dependencies
 node_modules/
+firmware/include/rental_config.h
+firmware/.pio/
 server/node_modules/
 
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # Logs
 *.log

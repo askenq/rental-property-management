@@ -240,3 +240,40 @@
         grid-template-columns: 1fr;
     }
 }
+.receipt-entry {
+    display: grid;
+    gap: 12px;
+}
+
+.receipt-entry[hidden],
+#paymentPages[hidden] {
+    display: none;
+}
+
+.receipt-entry input,
+.payment-period input {
+    min-width: 0;
+    max-width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+#receiptHistory {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#receiptHistory li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}

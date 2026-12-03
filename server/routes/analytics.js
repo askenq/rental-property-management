@@ -1,20 +1,13 @@
 import { Router } from "express";
+import { paymentBalance, rubles, sumCents, utcDay } from "../finance.js";
+import { contractScope, paymentScope, propertyScope, requestScope, tenantScope } from "../portfolio.js";
 
-export default function createAnalyticsRouter(prisma, authenticateToken) {
+export default function createAnalyticsRouter(prisma) {
     const router = Router();
 
-    router.use(authenticateToken);
 
     router.get("/", async (req, res) => {
         try {
-            const ownerId = Number(req.user?.userId ?? req.user?.id);
-
-            if (!Number.isInteger(ownerId) || ownerId <= 0) {
-                return res.status(401).json({
-                    message: "Не удалось определить пользователя"
-                });
-            }
-
             const allowedPeriods = [3, 6, 12];
             const requestedPeriod = Number(req.query.period);
             const period = allowedPeriods.includes(requestedPeriod)
@@ -22,21 +15,20 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
                 : 12;
 
             const now = new Date();
-            const startDate = new Date(
-                now.getFullYear(),
-                now.getMonth() - period + 1,
-                1
-            );
-
+            const monthAt = offset => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+            const startDate = monthAt(1 - period);
+            const endDate = monthAt(1);
+            const today = utcDay(now);
             const [
                 properties,
                 contracts,
-                payments,
+                paymentRows,
                 tenants,
-                requests
+                requests,
+                expenses
             ] = await Promise.all([
                 prisma.property.findMany({
-                    where: { ownerId },
+                    where: propertyScope(req.user),
                     select: {
                         id: true,
                         name: true,
@@ -48,7 +40,7 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
                     }
                 }),
                 prisma.contract.findMany({
-                    where: { ownerId },
+                    where: contractScope(req.user),
                     select: {
                         id: true,
                         number: true,
@@ -75,26 +67,18 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
                 }),
                 prisma.payment.findMany({
                     where: {
-                        ownerId,
+                        ...paymentScope(req.user),
                         OR: [
-                            {
-                                dueDate: {
-                                    gte: startDate
-                                }
-                            },
-                            {
-                                paidAt: {
-                                    gte: startDate
-                                }
-                            }
+                            { dueDate: { gte: startDate, lt: endDate } },
+                            { receipts: { some: { receivedOn: { gte: startDate, lt: endDate }, voidedAt: null } } }
                         ]
                     },
                     select: {
                         id: true,
                         amount: true,
                         dueDate: true,
-                        paidAt: true,
                         status: true,
+                        receipts: { where: { voidedAt: null }, select: { amountCents: true, receivedOn: true } },
                         contractId: true,
                         contract: {
                             select: {
@@ -119,14 +103,14 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
                     }
                 }),
                 prisma.tenant.findMany({
-                    where: { ownerId },
+                    where: tenantScope(req.user),
                     select: {
                         id: true,
                         status: true
                     }
                 }),
                 prisma.request.findMany({
-                    where: { ownerId },
+                    where: requestScope(req.user),
                     select: {
                         id: true,
                         title: true,
@@ -136,31 +120,26 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
                         createdAt: true,
                         completedAt: true
                     }
+                }),
+                prisma.propertyExpense.findMany({
+                    where: { deletedAt: null, incurredOn: { gte: startDate, lt: endDate }, property: propertyScope(req.user) },
+                    select: { amountCents: true, incurredOn: true, propertyId: true }
                 })
             ]);
+
+            const payments = paymentRows.map(payment => ({ ...payment, ...paymentBalance(payment, today) }));
+            const receipts = payments.flatMap(payment => payment.receipts.map(receipt => ({ ...receipt, propertyId: payment.contract.property.id })));
+            const inPeriod = (date, start, end) => date >= start && date < end;
+            const receivedInPeriod = (items, start, end) => items.filter(receipt => inPeriod(receipt.receivedOn, start, end));
+            const totalReceived = sumCents(receivedInPeriod(receipts, startDate, endDate));
+            const totalExpenses = sumCents(expenses);
+            const balanceTotal = (items, key) => rubles(items.reduce((total, item) => total + item[key], 0n));
 
             const money = (value) =>
                 Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 
-            const sum = (items) =>
-                money(
-                    items.reduce(
-                        (total, item) => total + Number(item.amount || 0),
-                        0
-                    )
-                );
-
-            const currentMonthStart = new Date(
-                now.getFullYear(),
-                now.getMonth(),
-                1
-            );
-
-            const nextMonthStart = new Date(
-                now.getFullYear(),
-                now.getMonth() + 1,
-                1
-            );
+            const currentMonthStart = monthAt(0);
+            const nextMonthStart = endDate;
 
             const activeContracts = contracts.filter(
                 (item) => item.status === "ACTIVE"
@@ -183,80 +162,46 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
             );
 
             const pendingPayments = payments.filter(
-                (item) => item.status === "PENDING"
+                (item) => item.debt > 0n && !item.isOverdue
             );
 
             const overduePayments = payments.filter(
-                (item) => item.status === "OVERDUE"
+                (item) => item.isOverdue
             );
 
-            const paidAmount = sum(paidPayments);
-            const pendingAmount = sum(pendingPayments);
-            const overdueAmount = sum(overduePayments);
-
-            const currentMonthPayments = payments.filter((payment) => {
-                const date = new Date(payment.dueDate);
-                return date >= currentMonthStart && date < nextMonthStart;
-            });
-
-            const currentMonthPaid = payments.filter((payment) => {
-                if (payment.status !== "PAID" || !payment.paidAt) {
-                    return false;
-                }
-
-                const date = new Date(payment.paidAt);
-                return date >= currentMonthStart && date < nextMonthStart;
-            });
+            const currentMonthPayments = payments.filter(payment => inPeriod(payment.dueDate, currentMonthStart, nextMonthStart));
+            const currentMonthPaid = receivedInPeriod(receipts, currentMonthStart, nextMonthStart);
+            const currentMonthExpenses = expenses.filter(expense => inPeriod(expense.incurredOn, currentMonthStart, nextMonthStart));
 
             const monthly = [];
 
             for (let i = 0; i < period; i++) {
-                const monthStart = new Date(
-                    now.getFullYear(),
-                    now.getMonth() - period + 1 + i,
-                    1
-                );
+                const monthStart = monthAt(1 - period + i);
+                const monthEnd = monthAt(2 - period + i);
 
-                const monthEnd = new Date(
-                    monthStart.getFullYear(),
-                    monthStart.getMonth() + 1,
-                    1
-                );
-
-                const monthPayments = payments.filter((payment) => {
-                    const date = new Date(payment.dueDate);
-                    return date >= monthStart && date < monthEnd;
-                });
-
-                const paidInMonth = payments.filter((payment) => {
-                    if (payment.status !== "PAID" || !payment.paidAt) {
-                        return false;
-                    }
-
-                    const date = new Date(payment.paidAt);
-                    return date >= monthStart && date < monthEnd;
-                });
-
-                const pendingInMonth = monthPayments.filter(
-                    (payment) => payment.status === "PENDING"
-                );
-
-                const overdueInMonth = monthPayments.filter(
-                    (payment) => payment.status === "OVERDUE"
-                );
+                const monthPayments = payments.filter(payment => inPeriod(payment.dueDate, monthStart, monthEnd));
+                const paidInMonth = receivedInPeriod(receipts, monthStart, monthEnd);
+                const expensesInMonth = expenses.filter(expense => inPeriod(expense.incurredOn, monthStart, monthEnd));
+                const pendingInMonth = monthPayments.filter(payment => payment.debt > 0n && !payment.isOverdue);
+                const overdueInMonth = monthPayments.filter(payment => payment.isOverdue);
+                const spent = sumCents(expensesInMonth);
+                const received = sumCents(paidInMonth);
 
                 monthly.push({
-                    key: `${monthStart.getFullYear()}-${String(
-                        monthStart.getMonth() + 1
+                    key: `${monthStart.getUTCFullYear()}-${String(
+                        monthStart.getUTCMonth() + 1
                     ).padStart(2, "0")}`,
                     label: monthStart.toLocaleDateString("ru-RU", {
                         month: "short",
-                        year: "2-digit"
+                        year: "2-digit",
+                        timeZone: "UTC"
                     }),
-                    accrued: sum(monthPayments),
-                    paid: sum(paidInMonth),
-                    pending: sum(pendingInMonth),
-                    overdue: sum(overdueInMonth),
+                    accrued: balanceTotal(monthPayments, "accrued"),
+                    paid: rubles(received),
+                    pending: balanceTotal(pendingInMonth, "debt"),
+                    overdue: balanceTotal(overdueInMonth, "debt"),
+                    expenses: rubles(spent),
+                    financialResult: rubles(received - spent),
                     accruedCount: monthPayments.length,
                     paidCount: paidInMonth.length
                 });
@@ -272,6 +217,9 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
                     (contract) => contract.propertyId === property.id
                 );
 
+                const propertyExpenses = sumCents(expenses.filter(expense => expense.propertyId === property.id));
+                const propertyReceipts = receivedInPeriod(receipts.filter(receipt => receipt.propertyId === property.id), startDate, endDate);
+                const received = sumCents(propertyReceipts);
                 return {
                     id: property.id,
                     name: property.name,
@@ -280,19 +228,11 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
                     status: property.status,
                     rent: money(property.rent),
                     activeContracts: propertyContracts.length,
-                    accrued: sum(propertyPayments),
-                    received: sum(
-                        propertyPayments.filter(
-                            (payment) => payment.status === "PAID"
-                        )
-                    ),
-                    debt: sum(
-                        propertyPayments.filter(
-                            (payment) =>
-                                payment.status === "PENDING" ||
-                                payment.status === "OVERDUE"
-                        )
-                    )
+                    accrued: balanceTotal(propertyPayments.filter(payment => inPeriod(payment.dueDate, startDate, endDate)), "accrued"),
+                    received: rubles(received),
+                    debt: balanceTotal(propertyPayments, "debt"),
+                    expenses: rubles(propertyExpenses),
+                    financialResult: rubles(received - propertyExpenses)
                 };
             }).sort((a, b) => b.received - a.received);
 
@@ -372,11 +312,14 @@ export default function createAnalyticsRouter(prisma, authenticateToken) {
                     paidCount: paidPayments.length,
                     pendingCount: pendingPayments.length,
                     overdueCount: overduePayments.length,
-                    paidAmount,
-                    pendingAmount,
-                    overdueAmount,
-                    currentMonthAccrued: sum(currentMonthPayments),
-                    currentMonthReceived: sum(currentMonthPaid),
+                    paidAmount: rubles(totalReceived),
+                    pendingAmount: balanceTotal(pendingPayments, "debt"),
+                    overdueAmount: balanceTotal(overduePayments, "debt"),
+                    expenses: rubles(totalExpenses),
+                    financialResult: rubles(totalReceived - totalExpenses),
+                    currentMonthAccrued: balanceTotal(currentMonthPayments, "accrued"),
+                    currentMonthReceived: rubles(sumCents(currentMonthPaid)),
+                    currentMonthExpenses: rubles(sumCents(currentMonthExpenses)),
                     requestsTotal: requests.length,
                     requestsOpen: requests.filter(
                         (request) =>

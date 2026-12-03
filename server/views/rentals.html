@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Оформление аренды — Rental Manager</title>
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/ui.css">
+    <link rel="stylesheet" href="/css/workspaces.css">
+    <link rel="stylesheet" href="/css/rentals.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body>
+<main class="workspace-main workspace-flow rental-main">
+    <header class="workspace-heading">
+        <div>
+            <a id="rentalsHome" class="rental-home" href="/">← В кабинет</a>
+            <h1 id="rentalsHeading">Оформление аренды</h1>
+        </div>
+        <div class="workspace-panel rental-balance" id="rentalWallet" hidden>
+            <span>Тестовый баланс</span>
+            <strong id="rentalBalance">—</strong>
+        </div>
+    </header>
+
+    <p class="workspace-notice" id="rentalStatus" role="status">Загрузка…</p>
+    <button class="secondary-button" id="rentalReload" type="button" hidden>Повторить загрузку</button>
+
+    <section class="workspace-flow rental-section" id="rentalCatalog" aria-labelledby="rentalCatalogHeading" hidden>
+        <div>
+            <h2 id="rentalCatalogHeading">Доступные квартиры</h2>
+            <p class="workspace-muted">Для подписания на кошельке нужна сумма первого месяца и депозита.</p>
+        </div>
+        <div class="rental-grid" id="rentalListingCards"></div>
+    </section>
+
+    <section class="workspace-panel rental-section" id="rentalPortfolio" aria-labelledby="rentalPortfolioHeading" hidden>
+        <header><h2 id="rentalPortfolioHeading">Публикация квартиры</h2></header>
+        <p class="workspace-muted">В каталоге видны только опубликованные свободные квартиры.</p>
+        <form id="rentalListingForm" class="rental-listing-form" hidden>
+            <label class="rental-wide">Квартира
+                <select name="propertyId" required></select>
+            </label>
+            <p class="workspace-muted rental-wide" id="rentalPropertyStatus"></p>
+            <label>Начало найма<input type="date" name="startsOn" required></label>
+            <label>Окончание найма<input type="date" name="endsOn" required></label>
+            <label>Депозит, ₽<input type="number" name="deposit" min="0" max="1000000000" step="0.01" value="0" required></label>
+            <label>День ежемесячной оплаты<input type="number" name="paymentDay" min="1" max="28" step="1" value="5" required></label>
+            <label class="rental-wide">Дополнительные условия<textarea name="terms" rows="4" maxlength="2400"></textarea></label>
+            <div class="workspace-actions rental-wide">
+                <button class="primary-button" id="rentalPublish" type="submit">Опубликовать</button>
+                <button class="secondary-button" id="rentalWithdraw" type="button" hidden>Снять с публикации</button>
+            </div>
+        </form>
+        <p class="workspace-muted" id="rentalNoProperties" hidden>В портфеле пока нет квартир.</p>
+    </section>
+
+    <section class="workspace-flow rental-section" id="rentalApplications" aria-labelledby="rentalApplicationHeading" hidden>
+        <h2 id="rentalApplicationHeading">Договоры</h2>
+        <div class="rental-grid" id="rentalApplicationCards"></div>
+    </section>
+</main>
+
+<dialog class="workspace-dialog rental-dialog" id="rentalDialog" aria-labelledby="rentalDialogTitle">
+    <div class="rental-dialog-body">
+        <div class="rental-dialog-heading">
+            <h2 id="rentalDialogTitle">Ознакомление с договором</h2>
+            <button class="secondary-button" id="rentalDialogClose" type="button">Закрыть</button>
+        </div>
+        <section id="rentalPdfPreview" class="rental-preview" aria-label="Предпросмотр PDF договора" hidden>
+            <div class="rental-pdf-toolbar" aria-label="Страницы и масштаб">
+                <button class="secondary-button" type="button" id="rentalPdfPrevious" aria-label="Предыдущая страница" disabled>←</button>
+                <span id="rentalPdfPageStatus" role="status"></span>
+                <button class="secondary-button" type="button" id="rentalPdfNext" aria-label="Следующая страница" disabled>→</button>
+                <button class="secondary-button" type="button" id="rentalPdfFitWidth" aria-pressed="false" disabled>По ширине</button>
+            </div>
+            <div class="rental-pdf-page" id="rentalPdfPage"><canvas id="rentalPdfCanvas" role="img" hidden></canvas></div>
+        </section>
+        <section class="rental-document-actions" aria-label="Действия с договором">
+            <p class="workspace-notice" id="rentalSignStatus" role="status"></p>
+            <div class="workspace-actions" id="rentalPdfLinks" hidden>
+                <a class="secondary-button workspace-link" id="rentalDownloadPreview">Скачать PDF</a>
+                <a class="secondary-button workspace-link" id="rentalOpenPreview" target="_blank" rel="noopener">Открыть в новой вкладке</a>
+            </div>
+            <div class="workspace-actions" id="rentalCmsDownloads" hidden></div>
+            <form id="rentalSignForm" hidden>
+                <label>Способ подписания
+                    <select name="signingMethod">
+                        <option value="PASSWORD">Паролем учётной записи</option>
+                        <option value="CMS">Личным сертификатом (CMS)</option>
+                    </select>
+                </label>
+                <p class="workspace-muted" id="rentalCmsInstructions" hidden></p>
+                <label id="rentalCmsField" hidden>Отсоединённая подпись .p7s
+                    <input type="file" name="cmsFile" accept=".p7s,.cms,application/pkcs7-signature" required disabled>
+                </label>
+                <label class="rental-consent"><input type="checkbox" name="consent" required><span id="rentalConsent"></span></label>
+                <label id="rentalPasswordField">Пароль учётной записи<input type="password" name="password" autocomplete="current-password" required></label>
+                <button class="primary-button" type="submit">Подписать договор</button>
+            </form>
+        </section>
+    </div>
+</dialog>
+<script src="/js/common.js"></script>
+<script src="/js/rental-pdf-preview.js"></script>
+<script src="/js/rentals.js"></script>
+</body>
+</html>
