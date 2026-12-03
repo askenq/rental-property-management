@@ -10,21 +10,16 @@
   node_bundler = "esbuild"
   external_node_modules = [
     "@prisma/client",
-    "@prisma/adapter-pg",
-    "prisma",
-    "pg",
-    "pdfkit",
-    "pdfjs-dist",
-    "bcryptjs",
-    "jsonwebtoken",
-    "asn1js",
-    "pkijs"
+    "pdfkit"
   ]
   included_files = [
     "server/views/**",
     "server/prisma/**",
     "client/pages/**",
-    "client/index.html"
+    "client/index.html",
+    "server/node_modules/.prisma/**",
+    "server/node_modules/pdfjs-dist/build/pdf.mjs",
+    "server/node_modules/pdfjs-dist/build/pdf.worker.mjs"
   ]
 
 [[redirects]]

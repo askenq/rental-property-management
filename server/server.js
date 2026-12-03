@@ -170,7 +170,7 @@ app.get("/assets/rental-pdf/:file", (req, res) => {
     if (typeof import.meta.resolve === "function") {
         return res.sendFile(fileURLToPath(import.meta.resolve(`pdfjs-dist/build/${file}`)));
     }
-    return res.sendFile(path.join(process.cwd(), "node_modules", "pdfjs-dist", "build", file));
+    return res.sendFile(path.join(__dirname, "node_modules", "pdfjs-dist", "build", file));
 });
 
 app.use(
