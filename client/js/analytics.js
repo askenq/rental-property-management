@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
     const periodSelect = document.getElementById("periodSelect");
     const refreshButton = document.getElementById("refreshAnalyticsButton");
@@ -99,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const token = localStorage.getItem("token");
 
             if (!token) {
-                window.location.href = "/pages/login.html";
+                window.location.href = typeof appUrl === "function" ? appUrl("pages/login.html") : "/pages/login.html";
                 return;
             }
 
@@ -511,11 +510,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (ring) {
             ring.style.background = total
                 ? `conic-gradient(
-                    var(--an-green) 0deg ${occupiedDegrees}deg,
-                    var(--an-blue) ${occupiedDegrees}deg ${availableDegrees}deg,
-                    var(--an-orange) ${availableDegrees}deg 360deg
+                    #D4AF6A 0deg ${occupiedDegrees}deg,
+                    #2EA87E ${occupiedDegrees}deg ${availableDegrees}deg,
+                    #B47D4F ${availableDegrees}deg 360deg
                 )`
-                : "#E8E3D9";
+                : "var(--surface-hover)";
         }
 
         setText("portfolioPercent", `${Math.round(occupancy)}%`);
@@ -540,8 +539,8 @@ document.addEventListener("DOMContentLoaded", () => {
                             <strong>Пока нет объектов</strong>
                             Добавьте недвижимость, чтобы увидеть её эффективность.
                             <div style="margin-top:12px">
-                                <a class="analytics-text-link" href="/pages/properties.html">
-                                    Перейти к объектам ↗
+                                <a class="analytics-text-link" href="${typeof appUrl === "function" ? appUrl("pages/properties.html") : "properties.html"}">
+                                    Перейти к объектам →
                                 </a>
                             </div>
                         </div>
@@ -559,7 +558,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <td>
                         <div class="property-cell">
                             <div class="property-cell-icon">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/></svg>
                             </div>
                             <div class="property-cell-info">
                                 <strong>${escapeHtml(property.name)}</strong>
@@ -592,15 +591,23 @@ document.addEventListener("DOMContentLoaded", () => {
         const statuses = Array.isArray(requests.byStatus) ? requests.byStatus : [];
 
         if (statusContainer) {
-            const maxCount = Math.max(
-                1,
-                ...statuses.map((item) => Number(item.count) || 0)
-            );
+            const totalReq = Math.max(1, Number(summary.requestsTotal) || statuses.reduce((s, i) => s + (Number(i.count) || 0), 0));
+            const openCnt = Number(summary.requestsOpen) || 0;
+            const compCnt = Number(summary.requestsCompleted) || 0;
+            const compPct = Math.round((compCnt / totalReq) * 100);
+            const openPct = Math.max(0, 100 - compPct);
+
+            const ratioBar = `
+                <div class="requests-ratio-bar" style="grid-column: 1 / -1;" title="Завершено: ${compPct}% / Открыто: ${openPct}%">
+                    <div class="requests-ratio-completed" style="width:${compPct}%"></div>
+                    <div class="requests-ratio-open" style="width:${openPct}%"></div>
+                </div>
+            `;
 
             statusContainer.innerHTML = statuses.length
-                ? statuses.map((item) => {
+                ? ratioBar + statuses.map((item) => {
                     const count = Number(item.count) || 0;
-                    const width = count / maxCount * 100;
+                    const width = Math.round((count / totalReq) * 100);
 
                     return `
                         <div class="request-status-row">
@@ -615,7 +622,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     `;
                 }).join("")
                 : `
-                    <div class="analytics-empty">
+                    <div class="analytics-empty" style="grid-column: 1 / -1;">
                         <strong>Нет данных по заявкам</strong>
                     </div>
                 `;
@@ -663,7 +670,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="expiring-item">
                 <div class="expiring-main">
                     <div class="expiring-icon">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     </div>
                     <div>
                         <strong>Договор №${escapeHtml(contract.number)}</strong>
@@ -678,8 +685,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span>Окончание договора</span>
                     <strong class="expiring-date">${escapeHtml(formatDate(contract.endDate))}</strong>
                 </div>
-                <a class="expiring-link" href="/pages/contracts.html" aria-label="Перейти к договорам">
-                    К договорам
+                <a class="expiring-link" href="${typeof appUrl === "function" ? appUrl("pages/contracts.html") : "contracts.html"}" aria-label="Перейти к договорам">
+                    Договоры →
                 </a>
             </div>
         `).join("");

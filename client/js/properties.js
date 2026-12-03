@@ -31,7 +31,9 @@ document.addEventListener(
         if (!getToken()) {
 
             window.location.href =
-                "/pages/login.html";
+                typeof appUrl === "function"
+                    ? appUrl("pages/login.html")
+                    : "/pages/login.html";
 
             return;
 
@@ -39,6 +41,7 @@ document.addEventListener(
 
 
         initializePropertiesPage();
+        setupViewToggle();
 
     }
 );
@@ -1658,4 +1661,23 @@ function escapeHtml(
 
     return div.innerHTML;
 
+}
+function setupViewToggle() {
+    const grid = document.getElementById("propertiesGrid");
+    const gridBtn = document.getElementById("viewGridBtn");
+    const listBtn = document.getElementById("viewListBtn");
+    if (!grid || !gridBtn || !listBtn) return;
+
+    const applyMode = (mode) => {
+        const isList = mode === "list";
+        grid.classList.toggle("view-list", isList);
+        gridBtn.classList.toggle("active", !isList);
+        listBtn.classList.toggle("active", isList);
+        localStorage.setItem("rm_properties_view", mode);
+    };
+
+    applyMode(localStorage.getItem("rm_properties_view") || "grid");
+
+    gridBtn.addEventListener("click", () => applyMode("grid"));
+    listBtn.addEventListener("click", () => applyMode("list"));
 }

@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { paymentBalance, rubles, sumCents, utcDay } from "../finance.js";
 import { contractScope, paymentScope, propertyScope, requestScope, tenantScope } from "../portfolio.js";
