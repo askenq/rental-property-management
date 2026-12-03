@@ -1,0 +1,108 @@
+/* Linear Design System Tokens */
+
+:root {
+  /* ==== Colors ==== */
+  --color-canvas:   #010102;   /* deep near‑black */
+  --color-surface-1:#0f1011;
+  --color-surface-2:#141516;
+  --color-surface-3:#18191a;
+  --color-surface-4:#191a1b;
+  --color-hairline:        #23252a;
+  --color-hairline-strong: #34343a;
+  --color-hairline-tertiary:#3e3e44;
+  --color-ink:        #f7f8f8;
+  --color-ink-muted:  #d0d6e0;
+  --color-ink-subtle: #8a8f98;
+  --color-ink-tertiary:#62666d;
+  --color-primary:        #2E8A6E; /* emerald */
+  --color-primary-hover:  #828fff;
+  --color-primary-focus:  #5e69d1;
+  /* Semantic colors (must stay) */
+  --color-success: #27a644;   /* success (payments, etc.) */
+  --color-error:   #ff5f56;   /* error / overdue */
+  --color-warning: #ffb400;   /* warning */
+  /* Inverse */
+  --color-inverse-canvas: #ffffff;
+  --color-inverse-ink:    #000000;
+
+  /* ==== Radii ==== */
+  --rounded-xs:   4px;
+  --rounded-sm:   6px;
+  --rounded-md:   8px;
+  --rounded-lg:  12px;
+  --rounded-xl:  16px;
+  --rounded-xxl: 24px;
+  --rounded-pill:9999px;
+
+  /* ==== Spacing ==== */
+  --spacing-xxs:4px;  --spacing-xs:8px;  --spacing-sm:12px;
+  --spacing-md:16px; --spacing-lg:24px; --spacing-xl:32px;
+  --spacing-xxl:48px;--spacing-section:96px;
+
+  /* ==== Font families ==== */
+  --font-family-display: "Linear Display", Inter, "Geist Sans", system-ui, sans-serif;
+  --font-family-text:    "Linear Text",    Inter, "Geist Sans", system-ui, sans-serif;
+  --font-family-mono:    "Linear Mono",    "JetBrains Mono", "Geist Mono", ui-monospace, monospace;
+
+  /* ==== Typography tokens (size, weight, line‑height, letter‑spacing) ==== */
+  --font-size-display-xl:   80px;   --font-weight-display-xl:   600;   --line-height-display-xl:   1.05;   --letter-spacing-display-xl: -3px;
+  --font-size-display-lg:   56px;   --font-weight-display-lg:   600;   --line-height-display-lg:   1.10;   --letter-spacing-display-lg: -1.8px;
+  --font-size-display-md:   40px;   --font-weight-display-md:   600;   --line-height-display-md:   1.15;   --letter-spacing-display-md: -1px;
+  --font-size-headline:     28px;   --font-weight-headline:     600;   --line-height-headline:     1.20;   --letter-spacing-headline: -0.6px;
+  --font-size-card-title:   22px;   --font-weight-card-title:   500;   --line-height-card-title:   1.25;   --letter-spacing-card-title: -0.4px;
+  --font-size-subhead:      20px;   --font-weight-subhead:      400;   --line-height-subhead:      1.40;   --letter-spacing-subhead: -0.2px;
+  --font-size-body-lg:      18px;   --font-weight-body-lg:      400;   --line-height-body-lg:      1.50;   --letter-spacing-body-lg: -0.1px;
+  --font-size-body:         16px;   --font-weight-body:         400;   --line-height-body:         1.50;   --letter-spacing-body: -0.05px;
+  --font-size-body-sm:      14px;   --font-weight-body-sm:      400;   --line-height-body-sm:      1.50;   --letter-spacing-body-sm: 0;
+  --font-size-caption:      12px;   --font-weight-caption:      400;   --line-height-caption:      1.40;   --letter-spacing-caption: 0;
+  --font-size-button:       14px;   --font-weight-button:       500;   --line-height-button:       1.20;   --letter-spacing-button: 0;
+  --font-size-eyebrow:      13px;   --font-weight-eyebrow:      500;   --line-height-eyebrow:      1.30;   --letter-spacing-eyebrow: 0.4px;
+  --font-size-mono:         13px;   --font-weight-mono:         400;   --line-height-mono:         1.50;   --letter-spacing-mono: 0;
+
+  /* ==== Focus ring (50 % opacity) ==== */
+  --focus-ring-color: rgba(94,106,209,0.5); /* #5e6ad1 with 0.5 alpha */
+}
+
+/* Compatibility aliases – map old project variables to Linear tokens */
+
+:root {
+  /* Colors */
+  --bg: var(--color-canvas);
+  --bg-secondary: var(--color-surface-1);
+  --bg-elevated: var(--color-surface-2);
+  --surface: var(--color-surface-2);
+  --text: var(--color-ink);
+  --text-secondary: var(--color-ink-muted);
+  --text-muted: var(--color-ink-subtle);
+  --border: var(--color-hairline);
+  --border-strong: var(--color-hairline-strong);
+  --border-accent: var(--color-primary);
+  --primary: var(--color-primary);
+  --primary-hover: var(--color-primary-hover);
+  --primary-focus: var(--color-primary-focus);
+  --primary-soft: rgba(var(--color-primary),0.14); /* fallback */
+  --success: var(--color-success);
+  --danger: var(--color-error);
+  --warning: var(--color-warning);
+
+  /* Radii */
+  --radius-sm: var(--rounded-sm);
+  --radius-md: var(--rounded-md);
+  --radius-lg: var(--rounded-lg);
+  --radius-xl: var(--rounded-xl);
+
+  /* Spacing */
+  --spacing-sm: var(--spacing-sm);
+  --spacing-md: var(--spacing-md);
+  --spacing-lg: var(--spacing-lg);
+
+  /* Shadows – keep existing */
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+}
+
+/* Focus styling – no element opacity, only ring */
+:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}

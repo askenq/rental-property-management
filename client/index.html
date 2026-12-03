@@ -2,645 +2,347 @@
 <html lang="ru">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rental Manager — Главная</title>
-
-
-    <link
-        rel="stylesheet"
-        href="css/global.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="css/sidebar.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="css/dashboard.css"
-    >
-
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta name="theme-color" content="#0C0D0E">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/linear-vars.css">
+<link rel="stylesheet" href="css/linear-overrides.css">
+<link rel="stylesheet" href="css/dashboard.css">
 </head>
 
-
 <body>
-
-<div class="app">
-
-    <aside class="sidebar">
-
-
-        <div class="sidebar-logo">
-
-            <div class="logo-icon">
-                RM
-            </div>
-
-            <div class="logo-text">
-                Rental Manager
-            </div>
-
-        </div>
-
-
-        <nav class="sidebar-nav">
-
-
-            <a
-                href="index.html"
-                class="nav-item active"
-            >
-
-                <span class="nav-icon">
-                    ⌂
-                </span>
-
-                <span>
-                    Главная
-                </span>
-
-            </a>
-
-
-            <a
-                href="pages/properties.html"
-                class="nav-item"
-            >
-
-                <span class="nav-icon">
-                    ▦
-                </span>
-
-                <span>
-                    Объекты
-                </span>
-
-            </a>
-
-
-            <a
-                href="pages/tenants.html"
-                class="nav-item"
-            >
-
-                <span class="nav-icon">
-                    ♙
-                </span>
-
-                <span>
-                    Арендаторы
-                </span>
-
-            </a>
-
-
-            <a
-                href="pages/contracts.html"
-                class="nav-item"
-            >
-
-                <span class="nav-icon">
-                    ▤
-                </span>
-
-                <span>
-                    Договоры
-                </span>
-
-            </a>
-
-
-            <a
-                href="pages/payments.html"
-                class="nav-item"
-            >
-
-                <span class="nav-icon">
-                    ₽
-                </span>
-
-                <span>
-                    Платежи
-                </span>
-
-            </a>
-
-
-            <a
-                href="pages/requests.html"
-                class="nav-item"
-            >
-
-                <span class="nav-icon">
-                    ✓
-                </span>
-
-                <span>
-                    Заявки
-                </span>
-
-            </a>
-
-
-            <a
-                href="pages/messages.html"
-                class="nav-item"
-            >
-
-                <span class="nav-icon">
-                    ✉
-                </span>
-
-                <span>
-                    Сообщения
-                </span>
-
-                <span class="message-count">
-                    3
-                </span>
-
-            </a>
-
-
-            <a
-                href="pages/analytics.html"
-                class="nav-item"
-            >
-
-                <span class="nav-icon">
-                    ▥
-                </span>
-
-                <span>
-                    Аналитика
-                </span>
-
-            </a>
-
-        </nav>
-
-
-        <div class="sidebar-bottom">
-
-
-            <a
-                href="pages/coming-soon.html?section=settings"
-                class="nav-item"
-            >
-
-                <span class="nav-icon">
-                    ⚙
-                </span>
-
-                <span>
-                    Настройки
-                </span>
-
-            </a>
-
-
-            <button
-                type="button"
-                class="logout-button"
-                id="logoutButton"
-            >
-
-                <span class="nav-icon">
-                    ↪
-                </span>
-
-                <span>
-                    Выйти
-                </span>
-
-            </button>
-
-        </div>
-
-    </aside>
-
-
-    <main class="main-content">
-
-        <header class="dashboard-header">
-
-            <div>
-
-                <h1>
-
-                    Добро пожаловать,
-
-                    <span id="welcomeName">
-                        пользователь
-                    </span>!
-
-                </h1>
-
-
-                <p>
-                    Вот что происходит с вашей
-                    недвижимостью сегодня.
-                </p>
-
-            </div>
-
-
-            <div class="dashboard-user">
-
-                <div
-                    class="user-avatar"
-                    id="userInitials"
-                >
-                    ?
-                </div>
-
-
-                <div class="user-info">
-
-                    <strong id="userName">
-                        Пользователь
-                    </strong>
-
-                    <span id="userRole">
-                        Пользователь
-                    </span>
-
-                </div>
-
-            </div>
-
-        </header>
-
-
-        <section class="stats-grid">
-
-
-            <a
-                href="pages/properties.html"
-                class="stat-card"
-            >
-
-                <div class="stat-icon">
-                    🏢
-                </div>
-
-
-                <div class="stat-content">
-
-                    <span>
-                        Объекты
-                    </span>
-
-                    <strong
-                        class="stat-value"
-                        id="propertiesCount"
-                    >
-                        0
-                    </strong>
-
-                </div>
-
-            </a>
-
-
-            <a
-                href="pages/tenants.html"
-                class="stat-card"
-            >
-
-                <div class="stat-icon">
-                    👤
-                </div>
-
-
-                <div class="stat-content">
-
-                    <span>
-                        Арендаторы
-                    </span>
-
-                    <strong
-                        class="stat-value"
-                        id="tenantsCount"
-                    >
-                        0
-                    </strong>
-
-                </div>
-
-            </a>
-
-
-            <a
-                href="pages/payments.html"
-                class="stat-card"
-            >
-
-                <div class="stat-icon">
-                    ₽
-                </div>
-
-
-                <div class="stat-content">
-
-                    <span>
-                        Доход
-                    </span>
-
-                    <strong
-                        class="stat-value"
-                        id="incomeValue"
-                    >
-                        0 ₽
-                    </strong>
-
-                </div>
-
-            </a>
-
-
-            <a
-                href="pages/payments.html"
-                class="stat-card"
-            >
-
-                <div class="stat-icon">
-                    !
-                </div>
-
-
-                <div class="stat-content">
-
-                    <span>
-                        Задолженность
-                    </span>
-
-                    <strong
-                        class="stat-value"
-                        id="debtValue"
-                    >
-                        0 ₽
-                    </strong>
-
-                </div>
-
-            </a>
-
-        </section>
-
-
-        <section class="panel">
-
-
-            <div class="panel-header">
-
-                <div>
-
-                    <h2>
-                        Мои объекты
-                    </h2>
-
-                    <p>
-                        Последние объекты недвижимости
+    <div class="app">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="dashboard-header-copy">
+                    <div class="eyebrow" id="dashboardEyebrow">WORKSPACE / OVERVIEW</div>
+                    <h1>
+                        Добро пожаловать, <span id="welcomeName">пользователь</span><span class="title-dot">.</span>
+                    </h1>
+                    <p id="dashboardSubtitle">
+                        Вот что происходит с вашей недвижимостью сегодня.
                     </p>
-
                 </div>
 
+                <div class="dashboard-header-actions">
+                    <div class="dashboard-date-pill" id="dashboardDate">Сегодня</div>
+                    <a href="pages/properties.html" class="primary-button" id="heroPrimaryAction" data-rm-nav>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14" />
+                            <path d="M12 5v14" />
+                        </svg>
+                        <span>Добавить объект</span>
+                    </a>
+                    <a href="pages/contracts.html" class="outline-button" id="heroSecondaryAction" data-rm-nav>
+                        <span>Договоры</span>
+                    </a>
+                </div>
 
-                <a
-                    href="pages/properties.html"
-                    class="outline-button"
-                >
-                    Все объекты →
-                </a>
+                <div class="dashboard-user" hidden>
+                    <div class="user-avatar" id="userInitials">?</div>
+                    <div class="user-info">
+                        <strong id="userName">Пользователь</strong>
+                        <span id="userRole">Пользователь</span>
+                    </div>
+                </div>
+            </header>
 
+            <div id="ownerDashboardView">
+                <section class="stats-grid stats-grid-6">
+                    <a href="pages/properties.html" class="stat-card" data-rm-nav>
+                        <div class="stat-top">
+                            <span class="stat-label">Объекты</span>
+                            <span class="stat-icon accent-purple">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect width="16" height="20" x="4" y="2" rx="2" />
+                                    <path d="M9 22v-4h6v4" />
+                                </svg>
+                            </span>
+                        </div>
+                        <strong class="stat-value" id="propertiesCount">0</strong>
+                        <span class="stat-meta" id="propertiesMeta">Всего в портфеле</span>
+                    </a>
+
+                    <a href="pages/tenants.html" class="stat-card" data-rm-nav>
+                        <div class="stat-top">
+                            <span class="stat-label">Арендаторы</span>
+                            <span class="stat-icon accent-blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                </svg>
+                            </span>
+                        </div>
+                        <strong class="stat-value" id="tenantsCount">0</strong>
+                        <span class="stat-meta">Активная база</span>
+                    </a>
+
+                    <a href="pages/contracts.html" class="stat-card" data-rm-nav>
+                        <div class="stat-top">
+                            <span class="stat-label">Активные договоры</span>
+                            <span class="stat-icon accent-teal">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                                    <polyline points="14 2 14 8 20 8" />
+                                </svg>
+                            </span>
+                        </div>
+                        <strong class="stat-value" id="contractsCount">0</strong>
+                        <span class="stat-meta">Действующие соглашения</span>
+                    </a>
+
+                    <a href="pages/payments.html" class="stat-card" data-rm-nav>
+                        <div class="stat-top">
+                            <span class="stat-label">Общий доход</span>
+                            <span class="stat-icon accent-green">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                                </svg>
+                            </span>
+                        </div>
+                        <strong class="stat-value" id="incomeValue">0 ₽</strong>
+                        <span class="stat-meta">Подтверждённые оплаты</span>
+                    </a>
+
+                    <a href="pages/payments.html" class="stat-card" data-rm-nav>
+                        <div class="stat-top">
+                            <span class="stat-label">Просрочено / Долг</span>
+                            <span class="stat-icon accent-danger">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <line x1="12" x2="12" y1="8" y2="12" />
+                                    <line x1="12" x2="12.01" y1="16" y2="16" />
+                                </svg>
+                            </span>
+                        </div>
+                        <strong class="stat-value" id="debtValue">0 ₽</strong>
+                        <span class="stat-meta" id="overdueMeta">0 просроченных</span>
+                    </a>
+
+                    <a href="pages/requests.html" class="stat-card" data-rm-nav>
+                        <div class="stat-top">
+                            <span class="stat-label">Открытые заявки</span>
+                            <span class="stat-icon accent-amber">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path
+                                        d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <strong class="stat-value" id="openRequestsCount">0</strong>
+                        <span class="stat-meta">Требуют реакции</span>
+                    </a>
+                </section>
+
+
+                <section class="dashboard-charts-grid">
+                    <article class="panel chart-panel chart-panel-wide">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Динамика доходов и платежей</h2>
+                                <p>Фактические поступления и плановые начисления</p>
+                            </div>
+                            <div class="chart-header-controls">
+                                <div class="chart-legend-inline">
+                                    <span><i class="legend-dot legend-emerald"></i>Получено</span>
+                                    <span><i class="legend-dot legend-gold"></i>План</span>
+                                </div>
+                                <select id="dashboardChartPeriod" class="chart-period-select" aria-label="Период графика">
+                                    <option value="3">3 месяца</option>
+                                    <option value="6" selected>6 месяцев</option>
+                                    <option value="12">12 месяцев</option>
+                                </select>
+                                <a href="pages/analytics.html" class="outline-button" data-rm-nav>Аналитика →</a>
+                            </div>
+                        </div>
+
+                        <div class="chart-kpi-strip" id="dashboardChartStrip">
+                            <div class="chart-kpi-cell">
+                                <span>Получено за период</span>
+                                <strong id="chartPeriodPaid">0 ₽</strong>
+                            </div>
+                            <div class="chart-kpi-cell">
+                                <span>Начислено (План)</span>
+                                <strong id="chartPeriodExpected">0 ₽</strong>
+                            </div>
+                            <div class="chart-kpi-cell">
+                                <span>Просрочено</span>
+                                <strong id="chartPeriodOverdue" class="text-danger">0 ₽</strong>
+                            </div>
+                            <div class="chart-kpi-cell">
+                                <span>Собираемость</span>
+                                <strong id="chartPeriodRate" class="text-emerald">0%</strong>
+                            </div>
+                        </div>
+
+                        <div class="chart-canvas-wrap" id="revenueChartWrap">
+                            <div class="skeleton skeleton-card"></div>
+                        </div>
+                    </article>
+
+                    <article class="panel chart-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Заполняемость портфеля</h2>
+                                <p>Текущее распределение объектов</p>
+                            </div>
+                        </div>
+                        <div class="occupancy-widget" id="occupancyWidget">
+                            <div class="skeleton skeleton-card"></div>
+                        </div>
+                    </article>
+                </section>
+
+
+                <section class="dashboard-middle-grid">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Мои объекты</h2>
+                                <p>Последние объекты недвижимости</p>
+                            </div>
+                            <a href="pages/properties.html" class="outline-button" data-rm-nav>Все объекты →</a>
+                        </div>
+                        <div id="dashboardProperties" class="dashboard-properties">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line medium"></div>
+                            <div class="skeleton skeleton-line short"></div>
+                        </div>
+                    </section>
+
+
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Последние операции</h2>
+                                <p>Статус выполнения платежей</p>
+                            </div>
+                            <a href="pages/payments.html" class="outline-button" data-rm-nav>Все платежи →</a>
+                        </div>
+
+                        <div class="payment-progress">
+                            <div class="payment-progress-header">
+                                <strong>Собираемость аренды</strong>
+                                <strong id="paymentProgress">0%</strong>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="paymentProgressFill" style="width: 0%"></div>
+                            </div>
+                            <div class="payment-progress-footer">
+                                <span id="paidAmount">0 ₽ оплачено</span>
+                                <span id="expectedAmount">0 ₽ всего</span>
+                            </div>
+                        </div>
+
+                        <div id="dashboardRecentPayments" class="recent-list"></div>
+                    </section>
+
+                </section>
+
+
+                <div class="dashboard-bottom-grid">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Последние заявки</h2>
+                                <p>Обращения и техническое обслуживание</p>
+                            </div>
+                            <a href="pages/requests.html" class="outline-button" data-rm-nav>Все заявки →</a>
+                        </div>
+                        <div id="dashboardRecentRequests" class="recent-list">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line medium"></div>
+                        </div>
+                    </section>
+
+                </div>
             </div>
 
+            <div id="tenantPortalView" hidden>
+                <section class="tenant-hero-grid">
+                    <article class="panel tenant-highlight-card">
+                        <div class="eyebrow">МОЙ ОБЪЕКТ</div>
+                        <h2 id="tenantPropertyName">Загрузка...</h2>
+                        <p id="tenantPropertyAddress">—</p>
+                        <div class="tenant-meta-row">
+                            <span class="tenant-pill" id="tenantPropertyStatus">—</span>
+                            <strong id="tenantPropertyRent">0 ₽ / мес</strong>
+                        </div>
+                    </article>
 
-            <div
-                id="dashboardProperties"
-                class="dashboard-properties"
-            >
+                    <article class="panel tenant-highlight-card">
+                        <div class="eyebrow">ТЕКУЩИЙ ДОГОВОР</div>
+                        <h2 id="tenantContractNumber">Загрузка...</h2>
+                        <p id="tenantContractPeriod">—</p>
+                        <div class="tenant-meta-row">
+                            <span class="tenant-pill" id="tenantContractStatus">—</span>
+                            <a href="pages/contracts.html" class="text-link" data-rm-nav>Открыть договор →</a>
+                        </div>
+                    </article>
 
-                <div class="empty-state">
+                    <article class="panel tenant-highlight-card">
+                        <div class="eyebrow">БЛИЖАЙШИЙ ПЛАТЁЖ</div>
+                        <h2 id="tenantNextPaymentAmount">0 ₽</h2>
+                        <p id="tenantNextPaymentDate">Нет предстоящих начислений</p>
+                        <div class="tenant-meta-row">
+                            <span class="tenant-pill" id="tenantPaymentStatusBadge">Статус</span>
+                            <a href="pages/payments.html" class="text-link" data-rm-nav>Мои платежи →</a>
+                        </div>
+                    </article>
+                </section>
 
-                    <h3>
-                        Загрузка...
-                    </h3>
 
-                    <p>
-                        Получаем данные из базы данных.
-                    </p>
+                <section class="dashboard-middle-grid">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Последние платежи</h2>
+                                <p>История ваших начислений и оплат</p>
+                            </div>
+                            <a href="pages/payments.html" class="outline-button" data-rm-nav>Все платежи →</a>
+                        </div>
+                        <div id="tenantRecentPayments" class="recent-list"></div>
+                    </section>
 
-                </div>
+
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Активные заявки</h2>
+                                <p>Ваши обращения в управляющую компанию</p>
+                            </div>
+                            <a href="pages/requests.html" class="outline-button" data-rm-nav>Все заявки →</a>
+                        </div>
+                        <div id="tenantActiveRequests" class="recent-list"></div>
+                    </section>
+
+                </section>
+
+
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Последние сообщения</h2>
+                            <p>Переписка с владельцем или управляющим</p>
+                        </div>
+                        <a href="pages/messages.html" class="outline-button" data-rm-nav>Открыть чат →</a>
+                    </div>
+                    <div id="tenantRecentMessages" class="recent-list"></div>
+                </section>
 
             </div>
-
-        </section>
-
-
-        <div class="dashboard-bottom-grid">
-
-
-            <section class="panel">
-
-                <div class="panel-header">
-
-                    <div>
-
-                        <h2>
-                            Платежи
-                        </h2>
-
-                        <p>
-                            Выполнение платежей
-                        </p>
-
-                    </div>
-
-
-                    <a
-                        href="pages/payments.html"
-                        class="outline-button"
-                    >
-                        Подробнее
-                    </a>
-
-                </div>
-
-
-                <div class="payment-progress">
-
-
-                    <div
-                        class="payment-progress-header"
-                    >
-
-                        <strong>
-                            Оплата аренды
-                        </strong>
-
-
-                        <strong
-                            id="paymentProgress"
-                        >
-                            0%
-                        </strong>
-
-                    </div>
-
-
-                    <div class="progress-bar">
-
-                        <div
-                            class="progress-fill"
-                            id="paymentProgressFill"
-                            style="width: 0%"
-                        ></div>
-
-                    </div>
-
-
-                    <div
-                        class="payment-progress-footer"
-                    >
-
-                        <span id="paidAmount">
-                            0 ₽ оплачено
-                        </span>
-
-
-                        <span id="expectedAmount">
-                            0 ₽ всего
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            <section class="panel">
-
-
-                <div class="panel-header">
-
-                    <div>
-
-                        <h2>
-                            Быстрые действия
-                        </h2>
-
-                        <p>
-                            Часто используемые функции
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="quick-actions">
-
-
-                    <a
-                        href="pages/properties.html"
-                        class="quick-action"
-                    >
-
-                        <span
-                            class="quick-action-icon"
-                        >
-                            ＋
-                        </span>
-
-                        <span>
-                            Добавить объект
-                        </span>
-
-                    </a>
-
-
-                    <a
-                        href="pages/tenants.html"
-                        class="quick-action"
-                    >
-
-                        <span
-                            class="quick-action-icon"
-                        >
-                            👤
-                        </span>
-
-                        <span>
-                            Добавить арендатора
-                        </span>
-
-                    </a>
-
-
-                    <a
-                        href="pages/contracts.html"
-                        class="quick-action"
-                    >
-
-                        <span
-                            class="quick-action-icon"
-                        >
-                            📄
-                        </span>
-
-                        <span>
-                            Создать договор
-                        </span>
-
-                    </a>
-
-
-                    <a
-                        href="pages/requests.html"
-                        class="quick-action"
-                    >
-
-                        <span
-                            class="quick-action-icon"
-                        >
-                            ✓
-                        </span>
-
-                        <span>
-                            Создать заявку
-                        </span>
-
-                    </a>
-
-                </div>
-
-            </section>
-
-        </div>
-
-
-    </main>
-
-</div>
-
-
-
-<script src="js/common.js"></script>
-
-<script src="js/dashboard.js"></script>
-
-
+        </main>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script src="js/dashboard.js"></script>
 </body>
 
 </html>

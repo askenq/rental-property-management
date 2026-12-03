@@ -14,8 +14,7 @@ export default function createPaymentsRouter(
             : null;
     }
 
-    // Используем календарные даты в UTC,
-    // чтобы не получать сдвиги из-за часового пояса.
+
     function utcDay(date) {
         return new Date(Date.UTC(
             date.getUTCFullYear(),
@@ -136,7 +135,7 @@ export default function createPaymentsRouter(
         });
     }
 
-    // GET /api/payments
+
     router.get(
         "/",
         authenticateToken,
@@ -229,8 +228,7 @@ export default function createPaymentsRouter(
         }
     );
 
-    // POST /api/payments/generate
-    // Синхронизация графика по активным договорам.
+
     router.post(
         "/generate",
         authenticateToken,
@@ -288,7 +286,7 @@ export default function createPaymentsRouter(
                             )
                         );
 
-                        // Создаём недостающие платежи.
+
                         for (const dueDate of schedule) {
                             const key = dateKey(dueDate);
 
@@ -313,8 +311,7 @@ export default function createPaymentsRouter(
                             createdCount++;
                         }
 
-                        // Убираем старые неоплаченные начисления,
-                        // даты которых больше не входят в договор.
+
                         for (const payment of existing) {
                             const key = dateKey(
                                 utcDay(new Date(payment.dueDate))
@@ -325,7 +322,7 @@ export default function createPaymentsRouter(
                             }
 
                             if (payment.status === "PAID") {
-                                // Оплаченные записи и их история сохраняются.
+
                                 preservedPaidCount++;
                                 continue;
                             }
@@ -372,7 +369,7 @@ export default function createPaymentsRouter(
         }
     );
 
-    // PATCH /api/payments/:id/status
+
     router.patch(
         "/:id/status",
         authenticateToken,

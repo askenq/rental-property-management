@@ -18,7 +18,7 @@ const MESSAGE_REFRESH_INTERVAL = 5000;
 
 async function initMessages() {
     if (!localStorage.getItem("token")) {
-        window.location.href = "/pages/login.html";
+        window.location.href = typeof appUrl === "function" ? appUrl("pages/login.html") : "/pages/login.html";
         return;
     }
 
@@ -197,7 +197,7 @@ async function loadConversations() {
     if (list && MessagesApp.conversations.length === 0) {
         list.innerHTML = `
             <div class="messenger-placeholder">
-                <div class="placeholder-icon">✉</div>
+                <div class="placeholder-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
                 <strong>Загружаем переписки</strong>
                 <span>Пожалуйста, подождите</span>
             </div>
@@ -227,8 +227,7 @@ async function loadConversations() {
             MessagesApp.currentConversationId === null &&
             MessagesApp.conversations.length > 0
         ) {
-            // Не открываем диалог автоматически:
-            // пользователь сам выбирает нужную переписку.
+
         }
 
     } catch (error) {
@@ -381,7 +380,7 @@ function showEmptyChat() {
     if (details) {
         details.innerHTML = `
             <div class="details-empty">
-                <div class="details-icon">◎</div>
+                <div class="details-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div>
                 <strong>Информация о диалоге</strong>
                 <p>Выберите переписку, чтобы увидеть участников.</p>
             </div>
@@ -558,7 +557,7 @@ async function markConversationRead(conversationId) {
             { method: "PATCH" }
         );
     } catch (error) {
-        // Не блокируем переписку, если обновление отметки прочтения не удалось.
+
         console.warn("Не удалось отметить диалог прочитанным:", error.message);
     }
 }

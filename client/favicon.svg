@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rmObsidian" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A1C1E"/>
+      <stop offset="100%" stop-color="#0C0D0E"/>
+    </linearGradient>
+    <linearGradient id="rmGold" x1="14" y1="12" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6CA8E"/>
+      <stop offset="55%" stop-color="#D4AF6A"/>
+      <stop offset="100%" stop-color="#A67C3D"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#rmObsidian)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#D4AF6A" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Architectural Monolith & Perspective Portal -->
+  <path d="M16 48V18L30 12V48H16Z" fill="url(#rmGold)"/>
+  <path d="M34 22L48 27V48H34V22Z" fill="#2EA87E" fill-opacity="0.9"/>
+  <rect x="20" y="22" width="5" height="9" rx="1" fill="#0C0D0E"/>
+  <rect x="20" y="35" width="5" height="13" rx="1" fill="#0C0D0E"/>
+  <rect x="38" y="30" width="5" height="6" rx="1" fill="#0C0D0E"/>
+</svg>

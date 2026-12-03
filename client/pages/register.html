@@ -1,470 +1,235 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Регистрация — Rental Manager</title>
-
-    <style>
-
-        * {
-            box-sizing: border-box;
-        }
-
-
-        body {
-
-            margin: 0;
-
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <meta name="theme-color" content="#0C0D0E">
+    <link rel="stylesheet" href="../css/global.css">
+    <style>body {
             min-height: 100vh;
-
             display: flex;
-
             align-items: center;
-
             justify-content: center;
-
-            font-family:
-                Arial,
-                Helvetica,
-                sans-serif;
-
-            background: #f4f7fb;
-
-            color: #172033;
-
+            padding: 24px 16px;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(circle at 18% 18%, rgba(212, 175, 106, 0.14), transparent 44%),
+                radial-gradient(circle at 82% 82%, rgba(46, 168, 126, 0.11), transparent 46%);
         }
-
 
         .auth-container {
-
             width: 100%;
-
-            max-width: 440px;
-
-            padding: 20px;
-
+            max-width: 460px;
+            animation: pageEnter 0.35s var(--ease-out-expo) both;
         }
-
 
         .auth-card {
-
-            background: #ffffff;
-
-            border: 1px solid #dfe4ec;
-
-            border-radius: 18px;
-
-            padding: 36px;
-
-            box-shadow:
-                0 10px 30px
-                rgba(0, 0, 0, 0.06);
-
+            position: relative;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-xl);
+            padding: 36px 34px;
+            box-shadow: var(--shadow-lg), 0 0 60px rgba(139, 92, 246, 0.08);
         }
 
+        .auth-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(59, 130, 246, 0.12), transparent 60%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
 
         .auth-logo {
-
             text-align: center;
-
-            margin-bottom: 28px;
-
+            margin-bottom: 26px;
         }
-
 
         .auth-logo-icon {
-
             width: 52px;
-
             height: 52px;
-
-            margin: 0 auto 15px;
-
+            margin: 0 auto 14px;
             display: flex;
-
             align-items: center;
-
             justify-content: center;
-
-            border-radius: 13px;
-
-            background: #2864e8;
-
-            color: #ffffff;
-
-            font-size: 20px;
-
-            font-weight: 700;
-
+            border-radius: 14px;
+            background: var(--gradient-primary);
+            color: #FFFFFF;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            box-shadow: 0 10px 28px rgba(139, 92, 246, 0.38);
         }
-
 
         .auth-logo h1 {
-
-            margin: 0 0 7px;
-
-            font-size: 27px;
-
+            margin: 0 0 6px;
+            font-size: 25px;
+            font-weight: 750;
         }
-
 
         .auth-logo p {
-
             margin: 0;
-
-            color: #6d7788;
-
+            color: var(--text-secondary);
+            font-size: 14px;
         }
-
 
         .form-group {
-
-            margin-bottom: 17px;
-
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
         }
-
 
         .form-group label {
-
-            display: block;
-
-            margin-bottom: 8px;
-
-            font-size: 14px;
-
+            font-size: 13px;
             font-weight: 600;
-
+            color: var(--text-secondary);
         }
-
 
         .form-group input,
         .form-group select {
-
             width: 100%;
-
-            height: 46px;
-
+            height: 44px;
             padding: 0 14px;
-
-            border: 1px solid #ccd3df;
-
-            border-radius: 10px;
-
-            background: #ffffff;
-
-            font-size: 15px;
-
-            outline: none;
-
+            border: 1px solid var(--border-strong);
+            border-radius: 11px;
+            background: var(--bg-secondary);
+            color: var(--text);
+            font-size: 14px;
         }
-
-
-        .form-group input:focus,
-        .form-group select:focus {
-
-            border-color: #2864e8;
-
-        }
-
 
         .form-hint {
-
-            display: block;
-
-            margin-top: 6px;
-
-            color: #7b8493;
-
+            color: var(--text-muted);
             font-size: 12px;
-
         }
-
 
         .submit-button {
-
             width: 100%;
-
-            height: 46px;
-
-            border: 0;
-
-            border-radius: 10px;
-
-            background: #2864e8;
-
-            color: #ffffff;
-
-            font-size: 15px;
-
-            font-weight: 700;
-
+            height: 44px;
+            margin-top: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 11px;
+            background: var(--gradient-primary);
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 650;
             cursor: pointer;
-
-            margin-top: 7px;
-
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.32);
+            transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
         }
-
 
         .submit-button:hover {
-
-            background: #1f56d0;
-
+            background: var(--gradient-primary-hover);
+            box-shadow: 0 10px 28px rgba(139, 92, 246, 0.42);
+            transform: translateY(-1px);
         }
 
-
-        .submit-button:disabled {
-
-            opacity: 0.6;
-
-            cursor: not-allowed;
-
-        }
-
-
-        .error-message {
-
+        .auth-message {
             display: none;
-
-            margin-top: 15px;
-
-            padding: 12px;
-
-            border-radius: 9px;
-
-            background: #fff0f0;
-
-            color: #c62828;
-
-            font-size: 14px;
-
+            margin-bottom: 16px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            animation: pageEnter 0.2s var(--ease-out-expo) both;
         }
 
-
-        .success-message {
-
-            display: none;
-
-            margin-top: 15px;
-
-            padding: 12px;
-
-            border-radius: 9px;
-
-            background: #eefbf2;
-
-            color: #21743a;
-
-            font-size: 14px;
-
+        .auth-message.error {
+            display: block;
+            background: var(--danger-soft);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: var(--danger);
         }
 
+        .auth-message.success {
+            display: block;
+            background: var(--success-soft);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            color: var(--success);
+        }
 
         .auth-footer {
-
-            margin-top: 23px;
-
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
             text-align: center;
-
-            color: #6d7788;
-
-            font-size: 14px;
-
+            color: var(--text-secondary);
+            font-size: 13.5px;
         }
-
 
         .auth-footer a {
-
-            color: #2864e8;
-
-            font-weight: 600;
-
-            text-decoration: none;
-
+            color: var(--primary);
+            font-weight: 650;
+            margin-left: 4px;
         }
 
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
     </style>
-
 </head>
-
-
 <body>
-
-
-<div class="auth-container">
-
-
-    <div class="auth-card">
-
-
-        <div class="auth-logo">
-
-            <div class="auth-logo-icon">
-                RM
+    <main class="auth-container">
+        <section class="auth-card">
+            <div class="auth-logo">
+                <div class="auth-logo-icon" style="background:none;box-shadow:none;padding:0;">
+                    <img src="../assets/logo-compact.svg" alt="Rental Manager" width="52" height="52">
+                </div>
+                <h1>Rental Manager</h1>
+                <p>Создание аккаунта</p>
             </div>
 
-            <h1>
-                Rental Manager
-            </h1>
+            <form id="registerForm">
+                <div id="registerMessage" class="auth-message"></div>
 
-            <p>
-                Создание аккаунта
-            </p>
+                <div class="form-group">
+                    <label for="name">Имя</label>
+                    <input type="text" id="name" name="name" placeholder="Иван Петров" autocomplete="name" required>
+                </div>
 
-        </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" placeholder="ivan@example.com" autocomplete="email" required>
+                </div>
 
+                <div class="form-group">
+                    <label for="password">Пароль</label>
+                    <input type="password" id="password" name="password" placeholder="Минимум 6 символов" minlength="6" autocomplete="new-password" required>
+                </div>
 
+                <div class="form-group">
+                    <label for="role">Роль</label>
+                    <select id="role" name="role" required>
+                        <option value="">Выберите роль</option>
+                        <option value="OWNER">Владелец недвижимости</option>
+                        <option value="MANAGER">Управляющий недвижимостью</option>
+                        <option value="TENANT">Арендатор</option>
+                    </select>
+                    <span class="form-hint">Доступные разделы зависят от выбранной роли</span>
+                </div>
 
-        <form id="registerForm">
+                <button type="submit" class="submit-button" id="registerButton">
+                    Зарегистрироваться
+                </button>
+            </form>
 
-
-            <div class="form-group">
-
-                <label for="name">
-                    Имя
-                </label>
-
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    placeholder="Иван Петров"
-                    required
-                >
-
+            <div class="auth-footer">
+                Уже есть аккаунт?
+                <a href="login.html">Войти</a>
             </div>
+        </section>
+    </main>
 
-
-
-            <div class="form-group">
-
-                <label for="email">
-                    Email
-                </label>
-
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    placeholder="ivan@example.com"
-                    required
-                >
-
-            </div>
-
-
-
-            <div class="form-group">
-
-                <label for="password">
-                    Пароль
-                </label>
-
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Минимум 6 символов"
-                    minlength="6"
-                    required
-                >
-
-            </div>
-
-
-
-            <div class="form-group">
-
-                <label for="role">
-                    Роль
-                </label>
-
-                <select
-                    id="role"
-                    name="role"
-                    required
-                >
-
-                    <option value="">
-                        Выберите роль
-                    </option>
-
-                    <option value="OWNER">
-                        Владелец недвижимости
-                    </option>
-
-                    <option value="MANAGER">
-                        Управляющий недвижимостью
-                    </option>
-
-                    <option value="TENANT">
-                        Арендатор
-                    </option>
-
-                </select>
-
-
-                <span class="form-hint">
-                    Выберите роль пользователя
-                </span>
-
-            </div>
-
-
-
-            <button
-                type="submit"
-                class="submit-button"
-                id="registerButton"
-            >
-                Зарегистрироваться
-            </button>
-
-
-
-            <div
-                class="error-message"
-                id="errorMessage"
-            ></div>
-
-
-            <div
-                class="success-message"
-                id="successMessage"
-            ></div>
-
-
-        </form>
-
-
-
-        <div class="auth-footer">
-
-            Уже есть аккаунт?
-
-            <a href="login.html">
-                Войти
-            </a>
-
-        </div>
-
-
-    </div>
-
-</div>
-
-
-<script src="../js/common.js"></script>
-<script src="../js/register.js"></script>
-
-
+    <script src="../js/common.js"></script>
+    <script src="../js/register.js"></script>
 </body>
-
 </html>

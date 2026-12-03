@@ -31,7 +31,9 @@ document.addEventListener(
         if (!getToken()) {
 
             window.location.href =
-                "/pages/login.html";
+                typeof appUrl === "function"
+                    ? appUrl("pages/login.html")
+                    : "/pages/login.html";
 
             return;
 
@@ -39,6 +41,7 @@ document.addEventListener(
 
 
         initializePropertiesPage();
+        setupViewToggle();
 
     }
 );
@@ -597,20 +600,20 @@ function createPropertyCard(
 
 
     let image =
-        "🏢";
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="28" height="28"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/></svg>';
 
 
     let imageClass =
-        "image-blue";
+        "apartment";
 
 
     if (type === "HOUSE") {
 
         image =
-            "🏠";
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="28" height="28"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>';
 
         imageClass =
-            "image-orange";
+            "house";
 
     }
 
@@ -620,10 +623,10 @@ function createPropertyCard(
     ) {
 
         image =
-            "🏢";
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="28" height="28"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>';
 
         imageClass =
-            "image-purple";
+            "commercial";
 
     }
 
@@ -1599,4 +1602,25 @@ function escapeHtml(
 
     return div.innerHTML;
 
+}
+
+
+function setupViewToggle() {
+    const grid = document.getElementById("propertiesGrid");
+    const gridBtn = document.getElementById("viewGridBtn");
+    const listBtn = document.getElementById("viewListBtn");
+    if (!grid || !gridBtn || !listBtn) return;
+
+    const applyMode = (mode) => {
+        const isList = mode === "list";
+        grid.classList.toggle("view-list", isList);
+        gridBtn.classList.toggle("active", !isList);
+        listBtn.classList.toggle("active", isList);
+        localStorage.setItem("rm_properties_view", mode);
+    };
+
+    applyMode(localStorage.getItem("rm_properties_view") || "grid");
+
+    gridBtn.addEventListener("click", () => applyMode("grid"));
+    listBtn.addEventListener("click", () => applyMode("list"));
 }

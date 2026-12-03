@@ -1,44 +1,52 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Вход — Rental Manager</title>
-
-    <link
-        rel="stylesheet"
-        href="../css/global.css"
-    >
-
-    <style>
-
-        body {
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <meta name="theme-color" content="#0C0D0E">
+    <link rel="stylesheet" href="../css/global.css">
+    <style>body {
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #f5f7fb;
+            padding: 24px 16px;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(circle at 18% 18%, rgba(212, 175, 106, 0.14), transparent 44%),
+                radial-gradient(circle at 82% 82%, rgba(46, 168, 126, 0.11), transparent 46%);
         }
 
         .auth-container {
             width: 100%;
-            max-width: 420px;
-            padding: 24px;
+            max-width: 440px;
+            animation: pageEnter 0.35s var(--ease-out-expo) both;
         }
 
         .auth-card {
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-radius: 18px;
-            padding: 36px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+            position: relative;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-xl);
+            padding: 38px 34px;
+            box-shadow: var(--shadow-lg), 0 0 60px rgba(139, 92, 246, 0.08);
+        }
+
+        .auth-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(59, 130, 246, 0.12), transparent 60%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
         }
 
         .auth-logo {
@@ -46,14 +54,33 @@
             margin-bottom: 30px;
         }
 
+        .auth-logo-mark {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            background: var(--gradient-primary);
+            color: #FFFFFF;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            box-shadow: 0 10px 28px rgba(139, 92, 246, 0.38);
+        }
+
         .auth-logo h1 {
-            margin: 0 0 8px;
-            font-size: 28px;
+            margin: 0 0 6px;
+            font-size: 26px;
+            font-weight: 750;
+            letter-spacing: -0.03em;
         }
 
         .auth-logo p {
             margin: 0;
-            color: #6b7280;
+            color: var(--text-secondary);
+            font-size: 14px;
         }
 
         .auth-form {
@@ -69,311 +96,141 @@
         }
 
         .form-group label {
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
+            color: var(--text-secondary);
         }
 
         .form-group input {
             width: 100%;
-            box-sizing: border-box;
-            padding: 12px 14px;
-            border: 1px solid #d1d5db;
-            border-radius: 10px;
-            font-size: 15px;
-            outline: none;
-        }
-
-        .form-group input:focus {
-            border-color: #2563eb;
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid var(--border-strong);
+            border-radius: 11px;
+            background: var(--bg-secondary);
+            color: var(--text);
+            font-size: 14px;
         }
 
         .auth-button {
-            border: none;
-            border-radius: 10px;
-            padding: 13px;
-            background: #2563eb;
-            color: white;
-            font-size: 15px;
-            font-weight: 600;
+            width: 100%;
+            height: 44px;
+            margin-top: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 11px;
+            background: var(--gradient-primary);
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 650;
             cursor: pointer;
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.32);
+            transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
         }
 
         .auth-button:hover {
-            background: #1d4ed8;
+            background: var(--gradient-primary-hover);
+            box-shadow: 0 10px 28px rgba(139, 92, 246, 0.42);
+            transform: translateY(-1px);
         }
 
-        .auth-button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
+        .auth-button:active {
+            transform: translateY(0) scale(0.99);
         }
 
         .auth-message {
             display: none;
-            padding: 12px;
+            padding: 12px 14px;
             border-radius: 10px;
-            font-size: 14px;
+            font-size: 13px;
+            font-weight: 500;
+            animation: pageEnter 0.2s var(--ease-out-expo) both;
         }
 
         .auth-message.error {
             display: block;
-            background: #fee2e2;
-            color: #991b1b;
+            background: var(--danger-soft);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: var(--danger);
         }
 
         .auth-message.success {
             display: block;
-            background: #dcfce7;
-            color: #166534;
+            background: var(--success-soft);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            color: var(--success);
         }
 
         .auth-footer {
             margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
             text-align: center;
-            font-size: 14px;
-            color: #6b7280;
+            font-size: 13.5px;
+            color: var(--text-secondary);
         }
 
         .auth-footer a {
-            color: #2563eb;
-            text-decoration: none;
-            font-weight: 600;
+            color: var(--primary);
+            font-weight: 650;
+            margin-left: 4px;
         }
 
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
     </style>
-
 </head>
-
 <body>
-
     <main class="auth-container">
-
         <section class="auth-card">
-
             <div class="auth-logo">
-
+                <div class="auth-logo-mark" style="background:none;box-shadow:none;padding:0;">
+                    <img src="../assets/logo-compact.svg" alt="Rental Manager" width="52" height="52">
+                </div>
                 <h1>Rental Manager</h1>
-
-                <p>Вход в систему</p>
-
+                <p>Войдите в рабочее пространство</p>
             </div>
 
-
-            <form
-                class="auth-form"
-                id="loginForm"
-            >
+            <form class="auth-form" id="loginForm">
+                <div id="loginMessage" class="auth-message"></div>
 
                 <div class="form-group">
-
-                    <label for="email">
-                        Email
-                    </label>
-
+                    <label for="email">Email</label>
                     <input
                         type="email"
                         id="email"
+                        name="email"
                         placeholder="ivan@example.com"
+                        autocomplete="email"
                         required
                     >
-
                 </div>
 
-
                 <div class="form-group">
-
-                    <label for="password">
-                        Пароль
-                    </label>
-
+                    <label for="password">Пароль</label>
                     <input
                         type="password"
                         id="password"
+                        name="password"
                         placeholder="Введите пароль"
+                        autocomplete="current-password"
                         required
                     >
-
                 </div>
 
-
-                <div
-                    id="authMessage"
-                    class="auth-message"
-                ></div>
-
-
-                <button
-                    type="submit"
-                    class="auth-button"
-                    id="loginButton"
-                >
+                <button type="submit" class="auth-button" id="loginButton">
                     Войти
                 </button>
-
             </form>
 
-
             <div class="auth-footer">
-
                 Нет аккаунта?
-
-                <a href="register.html">
-                    Зарегистрироваться
-                </a>
-
+                <a href="register.html">Зарегистрироваться</a>
             </div>
-
         </section>
-
     </main>
 
-
-    <script>
-
-        const API_URL = "http://localhost:3000";
-
-        const loginForm =
-            document.getElementById("loginForm");
-
-        const loginButton =
-            document.getElementById("loginButton");
-
-        const authMessage =
-            document.getElementById("authMessage");
-
-
-        function showMessage(
-            message,
-            type
-        ) {
-
-            authMessage.textContent = message;
-
-            authMessage.className =
-                `auth-message ${type}`;
-
-        }
-
-
-        loginForm.addEventListener(
-            "submit",
-            async function(event) {
-
-                event.preventDefault();
-
-
-                const email =
-                    document
-                        .getElementById("email")
-                        .value
-                        .trim();
-
-
-                const password =
-                    document
-                        .getElementById("password")
-                        .value;
-
-
-                loginButton.disabled = true;
-
-                loginButton.textContent =
-                    "Вход...";
-
-
-                try {
-
-                    const response =
-                        await fetch(
-                            `${API_URL}/api/auth/login`,
-                            {
-
-                                method: "POST",
-
-                                headers: {
-                                    "Content-Type":
-                                        "application/json"
-                                },
-
-                                body: JSON.stringify({
-
-                                    email,
-                                    password
-
-                                })
-
-                            }
-                        );
-
-
-                    const data =
-                        await response.json();
-
-
-                    if (!response.ok) {
-
-                        throw new Error(
-                            data.message ||
-                            "Ошибка входа"
-                        );
-
-                    }
-
-
-                    localStorage.setItem(
-                        "token",
-                        data.token
-                    );
-
-
-                    localStorage.setItem(
-                        "user",
-                        JSON.stringify(
-                            data.user
-                        )
-                    );
-
-
-                    showMessage(
-                        "Вход выполнен. Переходим...",
-                        "success"
-                    );
-
-
-                    setTimeout(
-                        () => {
-
-                            window.location.href =
-                                "../index.html";
-
-                        },
-                        500
-                    );
-
-
-                } catch (error) {
-
-                    showMessage(
-                        error.message,
-                        "error"
-                    );
-
-                } finally {
-
-                    loginButton.disabled =
-                        false;
-
-                    loginButton.textContent =
-                        "Войти";
-
-                }
-
-            }
-        );
-
-    </script>
     <script src="../js/common.js"></script>
     <script src="../js/login.js"></script>
-
 </body>
-
 </html>

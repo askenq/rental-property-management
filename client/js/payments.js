@@ -309,7 +309,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } finally {
             generateButton.disabled = false;
             generateButton.innerHTML =
-                "<span>✦</span> Сформировать график";
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Сформировать график';
         }
     }
 

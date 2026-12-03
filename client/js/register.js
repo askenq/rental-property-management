@@ -247,10 +247,12 @@ async function handleRegistration(
             function () {
 
                 window.location.href =
-                    "/index.html";
+                    typeof appUrl === "function"
+                        ? appUrl("index.html")
+                        : "../index.html";
 
             },
-            700
+            500
         );
 
 

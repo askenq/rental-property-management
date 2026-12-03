@@ -200,10 +200,12 @@ async function handleLogin(
             function () {
 
                 window.location.href =
-                    "/index.html";
+                    typeof appUrl === "function"
+                        ? appUrl("index.html")
+                        : "../index.html";
 
             },
-            500
+            400
         );
 
 

@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
 
     const tenantsList =
@@ -122,7 +121,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!token) {
 
             window.location.href =
-                "login.html";
+                typeof appUrl === "function"
+                    ? appUrl("pages/login.html")
+                    : "login.html";
 
             return false;
 
