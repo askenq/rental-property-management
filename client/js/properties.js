@@ -567,18 +567,18 @@ function createPropertyCard(
 
     const photos = {
         APARTMENT: [
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
-            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=800&q=80",
-            "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80"
+            "../assets/images/photo-1600585154340-be6161a56a0c.jpg",
+            "../assets/images/photo-1600607687939-ce8a6c25118c.jpg",
+            "../assets/images/photo-1502672260266-1c1ef2d93688.jpg"
         ],
         HOUSE: [
-            "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80",
-            "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
-            "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=800&q=80"
+            "../assets/images/photo-1600596542815-ffad4c1539a9.jpg",
+            "../assets/images/photo-1512917774080-9991f1c4c750.jpg",
+            "../assets/images/photo-1600585154526-990dced4db0d.jpg"
         ],
         COMMERCIAL: [
-            "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
-            "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80"
+            "../assets/images/photo-1497366216548-37526070297c.jpg",
+            "../assets/images/photo-1497366811353-6870744d04b2.jpg"
         ]
     };
 
