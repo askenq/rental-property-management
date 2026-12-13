@@ -30,6 +30,7 @@
         #detailRequestModal > .modal {
             display: flex;
             flex-direction: column;
+            align-items: stretch;
             gap: 20px;
             width: min(460px, 100vw);
             max-width: 100vw;
@@ -42,6 +43,43 @@
             border-radius: 0;
             margin: 0;
             box-sizing: border-box;
+        }
+        #detailReqBody {
+            width: 100%;
+        }
+        .rm-photo-dropzone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 18px 14px;
+            border-radius: 12px;
+            border: 1.5px dashed rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.02);
+            color: #a1a1aa;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.16s ease, background 0.16s ease;
+        }
+        .rm-photo-dropzone:hover {
+            border-color: rgba(201, 162, 94, 0.6);
+            background: rgba(201, 162, 94, 0.06);
+        }
+        .rm-photo-dropzone strong {
+            font-size: 13px;
+            color: var(--text-primary, #f4f4f5);
+        }
+        .rm-photo-dropzone span {
+            font-size: 11.5px;
+        }
+        html[data-theme="light"] .rm-photo-dropzone {
+            border-color: rgba(0, 0, 0, 0.16);
+            background: #f8fafc;
+            color: #6b7280;
+        }
+        html[data-theme="light"] .rm-photo-dropzone strong {
+            color: #111827;
         }
         #createRequestModal .modal-header,
         #detailRequestModal .modal-header {
@@ -169,7 +207,7 @@
 </div>
 
 <div class="modal-overlay hidden" id="createRequestModal" hidden>
-    <div class="modal" style="max-width:560px;width:92%;">
+    <div class="modal">
         <div class="modal-header">
             <div>
                 <h2>Новая заявка на обслуживание</h2>
@@ -213,8 +251,13 @@
                 <textarea id="reqDescription" rows="4" required minlength="3" maxlength="10000" placeholder="Опишите неисправность, удобное время визита мастера и детали..."></textarea>
             </div>
             <div class="form-group">
-                <label for="reqPhotos">Фотографии неисправности (до 4 фото, JPEG/PNG/WEBP)</label>
-                <input type="file" id="reqPhotos" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                <label for="reqPhotos">Фотографии неисправности</label>
+                <label for="reqPhotos" class="rm-photo-dropzone">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <strong>Выбрать фотографии</strong>
+                    <span>До 4 фото · JPG, PNG, WebP · до 5 МБ</span>
+                </label>
+                <input type="file" id="reqPhotos" accept="image/jpeg,image/png,image/webp" multiple style="display:none;">
                 <div id="reqPhotosPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
             </div>
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
@@ -226,7 +269,7 @@
 </div>
 
 <div class="modal-overlay hidden" id="detailRequestModal" hidden>
-    <div class="modal" style="max-width:640px;width:94%;max-height:90vh;overflow-y:auto;">
+    <div class="modal">
         <div class="modal-header">
             <div>
                 <h2 id="detailReqTitle">Заявка</h2>

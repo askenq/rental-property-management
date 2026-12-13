@@ -189,15 +189,33 @@ function renderTenantRequests() {
     });
 }
 
-async function handlePhotoSelect(event) {
-    const files = Array.from(event.target.files || []).slice(0, 4);
+function renderSelectedPhotosPreview() {
     const preview = document.getElementById("reqPhotosPreview");
-    TenantRequestsState.selectedPhotos = [];
-    if (preview) preview.innerHTML = "";
+    if (!preview) return;
+    preview.innerHTML = TenantRequestsState.selectedPhotos.map((p, idx) => `
+        <div style="position:relative;width:68px;height:68px;">
+            <img src="${p.dataUrl}" alt="${escapeHtml(p.name)}" style="width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block;">
+            <button type="button" data-remove-photo="${idx}" aria-label="Удалить фото" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
+        </div>
+    `).join("");
+    preview.querySelectorAll("[data-remove-photo]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-remove-photo"));
+            TenantRequestsState.selectedPhotos.splice(idx, 1);
+            renderSelectedPhotosPreview();
+        });
+    });
+}
 
+async function handlePhotoSelect(event) {
+    const files = Array.from(event.target.files || []);
     for (const file of files) {
-        if (file.size > 1_400_000) {
-            showReqMessage(`Файл "${file.name}" превышает 1.4 МБ.`, true);
+        if (TenantRequestsState.selectedPhotos.length >= 4) {
+            showReqMessage("Можно прикрепить не более 4 фотографий.", true);
+            break;
+        }
+        if (file.size > 5_000_000) {
+            showReqMessage(`Файл "${file.name}" превышает 5 МБ.`, true);
             continue;
         }
         const dataUrl = await new Promise((resolve) => {
@@ -208,15 +226,10 @@ async function handlePhotoSelect(event) {
         });
         if (typeof dataUrl === "string") {
             TenantRequestsState.selectedPhotos.push({ name: file.name, dataUrl });
-            if (preview) {
-                const img = document.createElement("img");
-                img.src = dataUrl;
-                img.alt = file.name;
-                img.style.cssText = "width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border);";
-                preview.appendChild(img);
-            }
         }
     }
+    event.target.value = "";
+    renderSelectedPhotosPreview();
 }
 
 async function submitCreateRequest(event, onSuccess) {

@@ -587,17 +587,32 @@ document.addEventListener("DOMContentLoaded", () => {
 async function openOwnerRequestDetail(requestId) {
     let modal = document.getElementById("ownerRequestDetailModal");
     if (!modal) {
+        if (!document.getElementById("ownerDetailThemeStyles")) {
+            const st = document.createElement("style");
+            st.id = "ownerDetailThemeStyles";
+            st.textContent = `
+                .rm-owner-detail-panel{display:flex;flex-direction:column;gap:18px;width:min(480px,100vw);height:100%;overflow-y:auto;background:#141619;color:#f4f4f5;border-left:1px solid rgba(255,255,255,0.1);padding:28px 24px;box-sizing:border-box;}
+                .rm-owner-detail-card{padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);color:#f4f4f5;}
+                .rm-owner-detail-muted{color:#a1a1aa;}
+                .rm-owner-detail-close{width:32px;height:32px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.14);color:#a1a1aa;cursor:pointer;font-size:16px;flex-shrink:0;}
+                html[data-theme="light"] .rm-owner-detail-panel{background:#ffffff;color:#111827;border-left-color:rgba(0,0,0,0.1);}
+                html[data-theme="light"] .rm-owner-detail-card{background:#f8fafc;border-color:rgba(0,0,0,0.08);color:#111827;}
+                html[data-theme="light"] .rm-owner-detail-muted{color:#6b7280;}
+                html[data-theme="light"] .rm-owner-detail-close{border-color:rgba(0,0,0,0.14);color:#4b5563;}
+            `;
+            document.head.appendChild(st);
+        }
         modal = document.createElement("div");
         modal.id = "ownerRequestDetailModal";
         modal.style.cssText = "position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);display:flex;justify-content:flex-end;align-items:stretch;";
         modal.innerHTML = `
-            <div style="display:flex;flex-direction:column;gap:18px;width:min(480px,100vw);height:100%;overflow-y:auto;background:var(--bg-surface,#141619);border-left:1px solid var(--border-subtle,rgba(255,255,255,0.1));padding:28px 24px;box-sizing:border-box;">
+            <div class="rm-owner-detail-panel">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
                     <div>
-                        <h2 id="ownerDetailTitle" style="margin:0;font-size:20px;">Заявка</h2>
-                        <p id="ownerDetailMeta" style="margin:6px 0 0;font-size:13px;color:var(--text-muted,#a1a1aa);"></p>
+                        <h2 id="ownerDetailTitle" style="margin:0;font-size:20px;color:inherit;">Заявка</h2>
+                        <p id="ownerDetailMeta" class="rm-owner-detail-muted" style="margin:6px 0 0;font-size:13px;"></p>
                     </div>
-                    <button type="button" id="closeOwnerDetailBtn" style="width:32px;height:32px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.12);color:#a1a1aa;cursor:pointer;font-size:16px;">×</button>
+                    <button type="button" id="closeOwnerDetailBtn" class="rm-owner-detail-close">×</button>
                 </div>
                 <div id="ownerDetailBody" style="display:flex;flex-direction:column;gap:14px;"></div>
             </div>
@@ -633,14 +648,14 @@ async function openOwnerRequestDetail(requestId) {
         ];
         const comments = Array.isArray(reqItem.comments) ? reqItem.comments : [];
         bodyEl.innerHTML = `
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);font-size:13px;">
-                <div><span style="color:#a1a1aa;display:block;font-size:11px;">Объект</span><strong>${escapeHtml(reqItem.property?.name || "Не указано")}</strong></div>
-                <div><span style="color:#a1a1aa;display:block;font-size:11px;">Адрес</span><strong>${escapeHtml(reqItem.property?.address || "Не указано")}</strong></div>
-                <div><span style="color:#a1a1aa;display:block;font-size:11px;">Арендатор</span><strong>${escapeHtml(reqItem.tenant?.fullName || "Не указано")}</strong></div>
-                <div><span style="color:#a1a1aa;display:block;font-size:11px;">Категория / Приоритет</span><strong>${escapeHtml(typeLabels[reqItem.type] || reqItem.type || "Не указано")} · ${escapeHtml(priorityLabels[reqItem.priority] || reqItem.priority || "Не указано")}</strong></div>
+            <div class="rm-owner-detail-card" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">
+                <div><span class="rm-owner-detail-muted" style="display:block;font-size:11px;">Объект</span><strong>${escapeHtml(reqItem.property?.name || "Не указано")}</strong></div>
+                <div><span class="rm-owner-detail-muted" style="display:block;font-size:11px;">Адрес</span><strong>${escapeHtml(reqItem.property?.address || "Не указано")}</strong></div>
+                <div><span class="rm-owner-detail-muted" style="display:block;font-size:11px;">Арендатор</span><strong>${escapeHtml(reqItem.tenant?.fullName || "Не указано")}</strong></div>
+                <div><span class="rm-owner-detail-muted" style="display:block;font-size:11px;">Категория / Приоритет</span><strong>${escapeHtml(typeLabels[reqItem.type] || reqItem.type || "Не указано")} · ${escapeHtml(priorityLabels[reqItem.priority] || reqItem.priority || "Не указано")}</strong></div>
             </div>
-            <div style="padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
-                <div style="font-size:12px;color:#a1a1aa;margin-bottom:4px;">Описание проблемы</div>
+            <div class="rm-owner-detail-card">
+                <div class="rm-owner-detail-muted" style="font-size:12px;margin-bottom:4px;">Описание проблемы</div>
                 <div style="font-size:14px;white-space:pre-wrap;">${escapeHtml(reqItem.description || "Не указано")}</div>
             </div>
             <div>

@@ -296,3 +296,61 @@
         grid-template-columns: 1fr;
     }
 }
+
+.account-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(201, 162, 94, 0.35);
+    background: rgba(201, 162, 94, 0.12);
+    color: #c9a25e;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    white-space: nowrap;
+}
+
+.account-button:hover {
+    background: rgba(201, 162, 94, 0.22);
+    border-color: rgba(201, 162, 94, 0.6);
+}
+
+.account-button:active {
+    transform: translateY(1px);
+}
+
+html[data-theme="light"] .account-button {
+    background: rgba(168, 128, 56, 0.1);
+    border-color: rgba(168, 128, 56, 0.35);
+    color: #8f6b29;
+}
+
+html[data-theme="light"] .account-button:hover {
+    background: rgba(168, 128, 56, 0.18);
+    border-color: rgba(168, 128, 56, 0.55);
+}
+
+.account-created {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #34d399;
+    background: rgba(52, 211, 153, 0.1);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+    white-space: nowrap;
+}
+
+html[data-theme="light"] .account-created {
+    color: #059669;
+    background: rgba(5, 150, 105, 0.08);
+    border-color: rgba(5, 150, 105, 0.25);
+}

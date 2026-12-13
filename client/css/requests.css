@@ -411,3 +411,29 @@
         grid-template-columns: 1fr;
     }
 }
+
+.request-modal,
+.request-modal * {
+    box-sizing: border-box;
+}
+
+.request-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 100%;
+}
+
+.request-form-grid > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.request-modal input,
+.request-modal select,
+.request-modal textarea {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
