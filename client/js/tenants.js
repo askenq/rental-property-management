@@ -967,6 +967,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         };
 
+        const tenantPasswordInput = document.getElementById("tenantPassword");
+        const initialPassword = tenantPasswordInput ? tenantPasswordInput.value : "";
+
         const tenantId =
             tenantIdInput.value;
 
@@ -974,6 +977,10 @@ document.addEventListener("DOMContentLoaded", () => {
             Boolean(
                 tenantId
             );
+
+        if (!isEditing && initialPassword) {
+            data.password = initialPassword;
+        }
 
         const url =
             isEditing
@@ -1026,6 +1033,29 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             await loadData();
+
+            if (!isEditing && initialPassword && data.email) {
+                const credModal = document.getElementById("credentialsModal");
+                const credEmail = document.getElementById("credEmail");
+                const credPassword = document.getElementById("credPassword");
+                if (credModal && credEmail && credPassword) {
+                    credEmail.value = data.email;
+                    credPassword.value = initialPassword;
+                    credModal.style.display = "flex";
+                    const closeCred = () => { credModal.style.display = "none"; };
+                    document.getElementById("closeCredentialsModal")?.addEventListener("click", closeCred, { once: true });
+                    document.getElementById("doneCredentialsBtn")?.addEventListener("click", closeCred, { once: true });
+                    document.getElementById("copyCredentialsBtn")?.addEventListener("click", async () => {
+                        try {
+                            await navigator.clipboard.writeText(`Email: ${data.email}\nПароль: ${initialPassword}`);
+                            showMessage("Данные для входа скопированы");
+                        } catch {
+                            showMessage("Не удалось скопировать", "error");
+                        }
+                    });
+                }
+            }
+            if (tenantPasswordInput) tenantPasswordInput.value = "";
 
         } catch (error) {
 
@@ -1102,6 +1132,29 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             await loadData();
+
+            if (!isEditing && initialPassword && data.email) {
+                const credModal = document.getElementById("credentialsModal");
+                const credEmail = document.getElementById("credEmail");
+                const credPassword = document.getElementById("credPassword");
+                if (credModal && credEmail && credPassword) {
+                    credEmail.value = data.email;
+                    credPassword.value = initialPassword;
+                    credModal.style.display = "flex";
+                    const closeCred = () => { credModal.style.display = "none"; };
+                    document.getElementById("closeCredentialsModal")?.addEventListener("click", closeCred, { once: true });
+                    document.getElementById("doneCredentialsBtn")?.addEventListener("click", closeCred, { once: true });
+                    document.getElementById("copyCredentialsBtn")?.addEventListener("click", async () => {
+                        try {
+                            await navigator.clipboard.writeText(`Email: ${data.email}\nПароль: ${initialPassword}`);
+                            showMessage("Данные для входа скопированы");
+                        } catch {
+                            showMessage("Не удалось скопировать", "error");
+                        }
+                    });
+                }
+            }
+            if (tenantPasswordInput) tenantPasswordInput.value = "";
 
         } catch (error) {
 

@@ -137,23 +137,6 @@
             });
         });
 
-        const sidebarBottom = document.querySelector(".sidebar-bottom");
-        if (sidebarBottom && !sidebarBottom.querySelector('a[href*="settings.html"]')) {
-            const settingsHref = "/pages/settings.html";
-            const isSettingsActive = window.location.pathname.endsWith("settings.html");
-
-            const settingsLink = document.createElement("a");
-            settingsLink.href = settingsHref;
-            settingsLink.className = "nav-item" + (isSettingsActive ? " active" : "");
-            settingsLink.innerHTML = `
-                <span class="nav-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                </span>
-                <span>Настройки</span>
-            `;
-            sidebarBottom.insertBefore(settingsLink, sidebarBottom.firstChild);
-        }
-
         const main = document.querySelector(".main-content");
         const hasUnifiedShell = Boolean(document.querySelector('script[src*="common.js"]'));
         if (main && !hasUnifiedShell && !main.querySelector(".topbar, .rm-topbar")) {

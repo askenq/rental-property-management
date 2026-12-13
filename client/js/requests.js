@@ -235,12 +235,25 @@ document.addEventListener("DOMContentLoaded", () => {
             const assigneeName = request.assignedTo?.name || "Не назначен";
 
             return `
-                <article class="request-card">
+                <article class="request-card" data-request-id="${request.id}" style="cursor:pointer;">
                     <div class="request-card-main">
                         <div class="request-card-icon">${typeIcon(request.type)}</div>
                         <div>
                             <div class="request-card-title">${escapeHtml(request.title)}</div>
                             <div class="request-card-description">${escapeHtml(request.description)}</div>
+                            ${(Array.isArray(request.attachments) && request.attachments.length) || (Array.isArray(request.photos) && request.photos.length) ? `
+                                <div class="request-card-photos" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+                                    ${(request.attachments || []).map(att => {
+                                        const apiBase = typeof API_URL !== "undefined" ? API_URL : "";
+                                        return `<img data-auth-src="${escapeHtml(apiBase + "/api/requests/attachments/" + att.id)}" alt="${escapeHtml(att.fileName || "Фото")}" onclick="event.stopPropagation();openRmLightbox(this.src)" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid rgba(255,255,255,0.12);">`;
+                                    }).join("")}
+                                    ${(request.photos || []).map(p => {
+                                        const src = typeof p === "string" ? p : p?.dataUrl;
+                                        if (!src) return "";
+                                        return `<img src="${escapeHtml(src)}" alt="Фото заявки" loading="lazy" onclick="event.stopPropagation();openRmLightbox(this.src)" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid rgba(255,255,255,0.12);">`;
+                                    }).join("")}
+                                </div>
+                            ` : ""}
                             <div class="request-badges">
                                 <span class="request-badge ${statusClass(request.status)}">
                                     ${escapeHtml(labels.status[request.status] || request.status)}
@@ -291,6 +304,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 </article>
             `;
         }).join("");
+        if (typeof hydrateAuthenticatedImages === "function") {
+            hydrateAuthenticatedImages(elements.list);
+        }
     }
 
     async function loadRequests() {
@@ -566,4 +582,110 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     loadRequests();
+});
+
+async function openOwnerRequestDetail(requestId) {
+    let modal = document.getElementById("ownerRequestDetailModal");
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "ownerRequestDetailModal";
+        modal.style.cssText = "position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);display:flex;justify-content:flex-end;align-items:stretch;";
+        modal.innerHTML = `
+            <div style="display:flex;flex-direction:column;gap:18px;width:min(480px,100vw);height:100%;overflow-y:auto;background:var(--bg-surface,#141619);border-left:1px solid var(--border-subtle,rgba(255,255,255,0.1));padding:28px 24px;box-sizing:border-box;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+                    <div>
+                        <h2 id="ownerDetailTitle" style="margin:0;font-size:20px;">Заявка</h2>
+                        <p id="ownerDetailMeta" style="margin:6px 0 0;font-size:13px;color:var(--text-muted,#a1a1aa);"></p>
+                    </div>
+                    <button type="button" id="closeOwnerDetailBtn" style="width:32px;height:32px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.12);color:#a1a1aa;cursor:pointer;font-size:16px;">×</button>
+                </div>
+                <div id="ownerDetailBody" style="display:flex;flex-direction:column;gap:14px;"></div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        const close = () => { modal.style.display = "none"; };
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal || e.target.id === "closeOwnerDetailBtn") close();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && modal.style.display !== "none") close();
+        });
+    }
+    const titleEl = document.getElementById("ownerDetailTitle");
+    const metaEl = document.getElementById("ownerDetailMeta");
+    const bodyEl = document.getElementById("ownerDetailBody");
+    modal.style.display = "flex";
+    bodyEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text-muted,#a1a1aa);">Загрузка...</div>`;
+
+    try {
+        const reqItem = await apiRequest(`/api/requests/${Number(requestId)}`);
+        const statusLabels = { NEW: "Новая", IN_PROGRESS: "В работе", WAITING: "Ожидает", COMPLETED: "Выполнена", CANCELLED: "Отменена" };
+        const priorityLabels = { LOW: "Низкий", NORMAL: "Обычный", HIGH: "Высокий", URGENT: "Срочный" };
+        const typeLabels = { REPAIR: "Ремонт", MAINTENANCE: "Обслуживание", INSPECTION: "Осмотр", COMPLAINT: "Жалоба", OTHER: "Другое" };
+        titleEl.textContent = `#${reqItem.id} · ${reqItem.title || "Заявка"}`;
+        metaEl.textContent = `${statusLabels[reqItem.status] || reqItem.status} · ${new Date(reqItem.createdAt).toLocaleString("ru-RU")}`;
+        const apiBase = typeof API_URL !== "undefined" ? API_URL : "";
+        const attachments = Array.isArray(reqItem.attachments) ? reqItem.attachments : [];
+        const legacyPhotos = Array.isArray(reqItem.photos) ? reqItem.photos : [];
+        const allMedia = [
+            ...attachments.map(att => ({ kind: "auth", url: `${apiBase}/api/requests/attachments/${att.id}`, name: att.fileName || "Фото" })),
+            ...legacyPhotos.map(p => ({ kind: "direct", url: typeof p === "string" ? p : p?.dataUrl, name: p?.name || "Фото" })).filter(m => m.url)
+        ];
+        const comments = Array.isArray(reqItem.comments) ? reqItem.comments : [];
+        bodyEl.innerHTML = `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);font-size:13px;">
+                <div><span style="color:#a1a1aa;display:block;font-size:11px;">Объект</span><strong>${escapeHtml(reqItem.property?.name || "Не указано")}</strong></div>
+                <div><span style="color:#a1a1aa;display:block;font-size:11px;">Адрес</span><strong>${escapeHtml(reqItem.property?.address || "Не указано")}</strong></div>
+                <div><span style="color:#a1a1aa;display:block;font-size:11px;">Арендатор</span><strong>${escapeHtml(reqItem.tenant?.fullName || "Не указано")}</strong></div>
+                <div><span style="color:#a1a1aa;display:block;font-size:11px;">Категория / Приоритет</span><strong>${escapeHtml(typeLabels[reqItem.type] || reqItem.type || "Не указано")} · ${escapeHtml(priorityLabels[reqItem.priority] || reqItem.priority || "Не указано")}</strong></div>
+            </div>
+            <div style="padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:12px;color:#a1a1aa;margin-bottom:4px;">Описание проблемы</div>
+                <div style="font-size:14px;white-space:pre-wrap;">${escapeHtml(reqItem.description || "Не указано")}</div>
+            </div>
+            <div>
+                <div style="font-size:12px;color:#a1a1aa;margin-bottom:6px;">Фотографии</div>
+                ${allMedia.length ? `
+                    <div class="rm-req-gallery" style="display:flex;gap:10px;flex-wrap:wrap;">
+                        ${allMedia.map((m, idx) => m.kind === "auth"
+                            ? `<img class="rm-gallery-img" data-auth-src="${escapeHtml(m.url)}" data-idx="${idx}" alt="${escapeHtml(m.name)}" style="width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,0.12);cursor:zoom-in;">`
+                            : `<img class="rm-gallery-img" src="${escapeHtml(m.url)}" data-idx="${idx}" alt="${escapeHtml(m.name)}" style="width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,0.12);cursor:zoom-in;">`
+                        ).join("")}
+                    </div>
+                ` : `<div style="font-size:13px;color:#a1a1aa;">Фотографии не прикреплены.</div>`}
+            </div>
+            <div>
+                <div style="font-size:12px;color:#a1a1aa;margin-bottom:6px;">История и комментарии</div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    ${comments.length ? comments.map(c => `
+                        <div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
+                            <div style="display:flex;justify-content:space-between;font-size:12px;color:#a1a1aa;margin-bottom:4px;">
+                                <strong>${escapeHtml(c.author?.name || "Система")}</strong>
+                                <span>${new Date(c.createdAt).toLocaleString("ru-RU")}</span>
+                            </div>
+                            <div style="font-size:13.5px;">${escapeHtml(c.body || "")}</div>
+                        </div>
+                    `).join("") : `<div style="font-size:13px;color:#a1a1aa;">Комментариев пока нет.</div>`}
+                </div>
+            </div>
+        `;
+        if (typeof hydrateAuthenticatedImages === "function") {
+            await hydrateAuthenticatedImages(bodyEl);
+        }
+        bodyEl.querySelectorAll(".rm-gallery-img").forEach((img) => {
+            img.addEventListener("click", () => {
+                const imgs = Array.from(bodyEl.querySelectorAll(".rm-gallery-img")).map(el => el.src).filter(Boolean);
+                const idx = Number(img.getAttribute("data-idx") || 0);
+                if (typeof openRmLightbox === "function") openRmLightbox(img.src, imgs, idx);
+            });
+        });
+    } catch (err) {
+        bodyEl.innerHTML = `<div style="padding:20px;color:#f87171;">${escapeHtml(err.message || "Не удалось загрузить заявку")}</div>`;
+    }
+}
+
+document.addEventListener("click", (e) => {
+    const card = e.target.closest(".request-card[data-request-id]");
+    if (!card || e.target.closest(".request-action-button") || e.target.tagName === "IMG") return;
+    openOwnerRequestDetail(card.getAttribute("data-request-id"));
 });

@@ -5,34 +5,8 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 async function initializeTenantPayments() {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-        window.location.href = "/pages/login.html";
-        return;
-    }
-
-    let user = {};
-
-    try {
-        user = JSON.parse(
-            localStorage.getItem("user") || "{}"
-        );
-    } catch {
-        logout();
-        return;
-    }
-
-    if (user.role !== "TENANT") {
-        window.location.href = "/index.html";
-        return;
-    }
-
-    document.getElementById("userName").textContent =
-        user.name || "Арендатор";
-
-    document.getElementById("userInitials").textContent =
-        getInitials(user.name || "Арендатор");
+    const auth = typeof initTenantShell === "function" ? initTenantShell("payments") : null;
+    if (!auth && !localStorage.getItem("token")) return;
 
     document.getElementById("paymentSearch").addEventListener(
         "input",
@@ -284,7 +258,8 @@ function renderPaymentsTable(payments) {
 
                 <td class="payment-amount">
                     ${formatMoney(payment.amount)}
-                    ${payment.status === "PARTIAL" ? `<small>Осталось ${formatMoney(payment.debt)}</small>` : ""}
+                    ${Number(payment.received) > 0 && payment.status !== "PAID" ? `<small>Оплачено: ${formatMoney(payment.received)}</small>` : ""}
+                    ${Number(payment.debt) > 0 ? `<small>Долг: ${formatMoney(payment.debt)}</small>` : ""}
                 </td>
 
                 <td>
@@ -348,7 +323,8 @@ function renderPaymentsMobile(payments) {
                 <div class="payment-mobile-amount">
                     ${formatMoney(payment.amount)}
                 </div>
-                ${payment.status === "PARTIAL" ? `<div class="payment-mobile-row"><span>Осталось</span><strong>${formatMoney(payment.debt)}</strong></div>` : ""}
+                ${Number(payment.received) > 0 ? `<div class="payment-mobile-row"><span>Оплачено</span><strong>${formatMoney(payment.received)}</strong></div>` : ""}
+                ${Number(payment.debt) > 0 ? `<div class="payment-mobile-row"><span>Задолженность</span><strong>${formatMoney(payment.debt)}</strong></div>` : ""}
 
             </article>
         `;

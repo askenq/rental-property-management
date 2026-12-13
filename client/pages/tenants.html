@@ -229,6 +229,11 @@
                     </select>
                 </div>
 
+                <div class="form-group full" id="tenantPasswordGroup">
+                    <label for="tenantPassword">Пароль для первоначального входа</label>
+                    <input type="password" id="tenantPassword" minlength="6" placeholder="Минимум 6 символов (для создания учётной записи)">
+                </div>
+
                 <div class="form-group full">
                     <label for="notes">Примечание</label>
                     <textarea id="notes" rows="4" placeholder="Дополнительная информация..."></textarea>
@@ -242,6 +247,33 @@
                 <button type="submit" class="primary-button" id="saveTenantButton">Сохранить</button>
             </div>
         </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="credentialsModal" style="display:none;">
+    <div class="modal-card" style="max-width:440px;">
+        <div class="modal-header">
+            <div class="modal-title-group">
+                <div class="modal-kicker">ДОСТУП ДЛЯ АРЕНДАТОРА</div>
+                <h2>Данные для входа</h2>
+            </div>
+            <button type="button" class="close-button" id="closeCredentialsModal">✕</button>
+        </div>
+        <div class="modal-form" style="padding-top:8px;">
+            <p style="margin:0 0 12px; color:var(--text-secondary, #a1a1aa);">Передайте эти данные арендатору. Пароль не сохраняется в открытом виде.</p>
+            <div class="form-group full">
+                <label>Email (логин)</label>
+                <input type="text" id="credEmail" readonly>
+            </div>
+            <div class="form-group full">
+                <label>Первоначальный пароль</label>
+                <input type="text" id="credPassword" readonly>
+            </div>
+            <div class="modal-actions" style="margin-top:16px;">
+                <button type="button" class="secondary-button" id="copyCredentialsBtn">Копировать</button>
+                <button type="button" class="primary-button" id="doneCredentialsBtn">Готово</button>
+            </div>
+        </div>
     </div>
 </div>
 

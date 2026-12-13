@@ -413,8 +413,8 @@ async function loadData() {
 
                 <p>
                     ${escapeHtml(
-                        error.message
-                    )}
+            error.message
+        )}
                 </p>
 
             </div>
@@ -449,7 +449,9 @@ function fillTenantSelect(
                 tenant.id;
 
             option.textContent =
-                tenant.fullName;
+                tenant.isRegisteredUser && tenant.email
+                    ? `${tenant.fullName} (${tenant.email})`
+                    : tenant.fullName;
 
             if (
                 selectedId !== null &&
@@ -677,19 +679,17 @@ function renderContracts() {
                 </div>
 
                 <h3>
-                    ${
-                        contracts.length === 0
-                            ? "Договоров пока нет"
-                            : "Ничего не найдено"
-                    }
+                    ${contracts.length === 0
+                ? "Договоров пока нет"
+                : "Ничего не найдено"
+            }
                 </h3>
 
                 <p>
-                    ${
-                        contracts.length === 0
-                            ? "Создайте первый договор аренды"
-                            : "Измените параметры поиска или фильтра"
-                    }
+                    ${contracts.length === 0
+                ? "Создайте первый договор аренды"
+                : "Измените параметры поиска или фильтра"
+            }
                 </p>
 
             </div>
@@ -771,8 +771,8 @@ function renderContractCard(
 
                     <strong>
                         ${escapeHtml(
-                            contract.number
-                        )}
+        contract.number
+    )}
                     </strong>
 
                     <span
@@ -788,29 +788,28 @@ function renderContractCard(
                     <span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         ${escapeHtml(
-                            tenantName
-                        )}
+        tenantName
+    )}
                     </span>
 
                     <span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
                         ${escapeHtml(
-                            propertyName
-                        )}
+        propertyName
+    )}
                     </span>
 
-                    ${
-                        propertyAddress
-                            ? `
+                    ${propertyAddress
+            ? `
                                 <span>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                                     ${escapeHtml(
-                                        propertyAddress
-                                    )}
+                propertyAddress
+            )}
                                 </span>
                             `
-                            : ""
-                    }
+            : ""
+        }
 
                 </div>
 
@@ -837,11 +836,10 @@ function renderContractCard(
                 </strong>
 
                 <span>
-                    ${
-                        expiring
-                            ? "Истекает в ближайшие 30 дней"
-                            : "Срок договора"
-                    }
+                    ${expiring
+            ? "Истекает в ближайшие 30 дней"
+            : "Срок договора"
+        }
                 </span>
 
             </div>
@@ -1147,9 +1145,9 @@ async function handleSubmit(
             ),
 
         tenantId:
-            Number(
-                tenantId.value
-            )
+            String(tenantId.value).startsWith("user:")
+                ? tenantId.value
+                : Number(tenantId.value)
 
     };
 

@@ -195,7 +195,10 @@ const RM_ICONS = {
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
-    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    helpCircle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 };
 
 function bindApplicationMenu(sidebar, toggle) {
@@ -226,7 +229,14 @@ const RM_PAGE_META = {
     "payments.html": { title: "Платежи", crumb: "Платежи" },
     "requests.html": { title: "Заявки", crumb: "Заявки" },
     "messages.html": { title: "Сообщения", crumb: "Сообщения" },
-    "analytics.html": { title: "Аналитика", crumb: "Аналитика" }
+    "analytics.html": { title: "Аналитика", crumb: "Аналитика" },
+    "tenantDashboard.html": { title: "Кабинет арендатора", crumb: "Главная" },
+    "tenantContract.html": { title: "Мой договор", crumb: "Мой договор" },
+    "tenantPayments.html": { title: "Мои платежи", crumb: "Мои платежи" },
+    "tenantRequests.html": { title: "Заявки на обслуживание", crumb: "Заявки" },
+    "tenantMessages.html": { title: "Сообщения", crumb: "Сообщения" },
+    "tenantProfile.html": { title: "Мой профиль", crumb: "Мой профиль" },
+    "settings.html": { title: "Настройки", crumb: "Настройки" }
 };
 
 function getCurrentPageKey() {
@@ -258,16 +268,26 @@ function buildUnifiedSidebar(sidebar) {
     const isTenant = role === "TENANT";
     const currentKey = getCurrentPageKey();
 
-    const navItems = [
-        { key: "index.html", href: appUrl("index.html"), icon: RM_ICONS.home, label: isTenant ? "Мой кабинет" : "Главная" },
-        { key: "properties.html", href: appUrl("pages/properties.html"), icon: RM_ICONS.building, label: isTenant ? "Мой объект" : "Объекты" },
-        ...(!isTenant ? [{ key: "tenants.html", href: appUrl("pages/tenants.html"), icon: RM_ICONS.users, label: "Арендаторы" }] : []),
-        { key: "contracts.html", href: appUrl("pages/contracts.html"), icon: RM_ICONS.fileText, label: isTenant ? "Мой договор" : "Договоры" },
-        { key: "payments.html", href: appUrl("pages/payments.html"), icon: RM_ICONS.creditCard, label: isTenant ? "Мои платежи" : "Платежи" },
-        { key: "requests.html", href: appUrl("pages/requests.html"), icon: RM_ICONS.wrench, label: isTenant ? "Мои заявки" : "Заявки" },
-        { key: "messages.html", href: appUrl("pages/messages.html"), icon: RM_ICONS.messageSquare, label: "Сообщения", hasBadge: true },
-        ...(!isTenant ? [{ key: "analytics.html", href: appUrl("pages/analytics.html"), icon: RM_ICONS.barChart, label: "Аналитика" }] : [])
-    ];
+    const navItems = isTenant
+        ? [
+            { key: "tenantDashboard.html", href: appUrl("pages/tenantDashboard.html"), icon: RM_ICONS.home, label: "Главная" },
+            { key: "tenantContract.html", href: appUrl("pages/tenantContract.html"), icon: RM_ICONS.fileText, label: "Мой договор" },
+            { key: "tenantPayments.html", href: appUrl("pages/tenantPayments.html"), icon: RM_ICONS.creditCard, label: "Мои платежи" },
+            { key: "tenantRequests.html", href: appUrl("pages/tenantRequests.html"), icon: RM_ICONS.wrench, label: "Заявки" },
+            { key: "tenantMessages.html", href: appUrl("pages/tenantMessages.html"), icon: RM_ICONS.messageSquare, label: "Сообщения", hasBadge: true },
+            { key: "tenantProfile.html", href: appUrl("pages/tenantProfile.html"), icon: RM_ICONS.user, label: "Мой профиль" },
+            { key: "rentals", href: "/tenant/rentals", icon: RM_ICONS.search, label: "Найти квартиру" }
+        ]
+        : [
+            { key: "index.html", href: appUrl("index.html"), icon: RM_ICONS.home, label: "Главная" },
+            { key: "properties.html", href: appUrl("pages/properties.html"), icon: RM_ICONS.building, label: "Объекты" },
+            { key: "tenants.html", href: appUrl("pages/tenants.html"), icon: RM_ICONS.users, label: "Арендаторы" },
+            { key: "contracts.html", href: appUrl("pages/contracts.html"), icon: RM_ICONS.fileText, label: "Договоры" },
+            { key: "payments.html", href: appUrl("pages/payments.html"), icon: RM_ICONS.creditCard, label: "Платежи" },
+            { key: "requests.html", href: appUrl("pages/requests.html"), icon: RM_ICONS.wrench, label: "Заявки" },
+            { key: "messages.html", href: appUrl("pages/messages.html"), icon: RM_ICONS.messageSquare, label: "Сообщения", hasBadge: true },
+            { key: "analytics.html", href: appUrl("pages/analytics.html"), icon: RM_ICONS.barChart, label: "Аналитика" }
+        ];
 
     const userName = user?.name || "Пользователь";
     const userRoleLabel = getRoleName(role);
@@ -275,7 +295,7 @@ function buildUnifiedSidebar(sidebar) {
 
     sidebar.innerHTML = `
         <div class="sidebar-header-row">
-            <a href="${appUrl("index.html")}" class="brand" data-rm-nav>
+            <a href="${isTenant ? appUrl("pages/tenantDashboard.html") : appUrl("index.html")}" class="brand" data-rm-nav>
                 <span class="brand-logo">
                     <svg viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">
                         <rect width="40" height="40" rx="11" fill="#141618"/>
@@ -308,6 +328,11 @@ function buildUnifiedSidebar(sidebar) {
             }).join("")}
         </nav>
 
+        <div class="rm-sidebar-ad">
+            <a href="https://foodflow.lermak.duckdns.org" target="_blank" rel="noopener noreferrer" style="display:block;">
+                <img src="${appUrl("assets/foodflow-ad.jpg")}" alt="FoodFlow" loading="lazy">
+            </a>
+        </div>
         <div class="sidebar-bottom">
             <div class="sidebar-user-card">
                 <span class="sidebar-user-avatar">${escapeHtml(initials)}</span>
@@ -348,17 +373,31 @@ function buildTopbar(mainContent) {
                 ${RM_ICONS.panelLeftOpen}
             </button>
             <nav class="rm-breadcrumbs" aria-label="Навигационная цепочка">
-                <a href="${appUrl("index.html")}" data-rm-nav>Rental Manager</a>
+                <a href="${user?.role === "TENANT" ? appUrl("pages/tenantDashboard.html") : appUrl("index.html")}" data-rm-nav>Rental Manager</a>
                 <span class="rm-breadcrumb-sep">/</span>
                 <span class="rm-breadcrumb-current">${escapeHtml(meta.crumb)}</span>
             </nav>
         </div>
 
         <div class="rm-topbar-right">
-            <a href="${appUrl("pages/requests.html")}" class="rm-topbar-btn" title="Заявки и уведомления" aria-label="Уведомления" data-rm-nav>
-                ${RM_ICONS.bell}
-                <span class="rm-notif-dot"></span>
-            </a>
+            <div class="rm-notif-wrap" id="rmNotifWrap" style="position:relative;">
+                <button type="button" class="rm-topbar-btn" id="rmNotifBtn" title="Уведомления" aria-label="Уведомления" aria-expanded="false">
+                    ${RM_ICONS.bell}
+                    <span class="rm-notif-dot" id="rmNotifDot" hidden></span>
+                </button>
+                <div class="rm-notif-dropdown" id="rmNotifDropdown" hidden>
+                    <div class="rm-notif-head">
+                        <strong>Уведомления</strong>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <button type="button" id="rmNotifMarkAll" style="background:none;border:none;color:var(--accent-gold,#c9a25e);font-size:11px;cursor:pointer;padding:0;">Прочитано</button>
+                            <span id="rmNotifCount"></span>
+                        </div>
+                    </div>
+                    <div id="rmNotifList" class="rm-notif-list">
+                        <div class="rm-notif-empty">Загрузка...</div>
+                    </div>
+                </div>
+            </div>
 
             <button type="button" class="rm-topbar-btn" id="rmThemeToggle" title="Сменить тему" aria-label="Сменить тему"></button>
 
@@ -371,6 +410,172 @@ function buildTopbar(mainContent) {
 
     wrap.appendChild(topbar);
     wrap.appendChild(mainContent);
+
+    const notifBtn = document.getElementById("rmNotifBtn");
+    const notifDropdown = document.getElementById("rmNotifDropdown");
+    const notifList = document.getElementById("rmNotifList");
+    const notifDot = document.getElementById("rmNotifDot");
+    const notifCount = document.getElementById("rmNotifCount");
+
+    if (!document.getElementById("rmNotifStyles")) {
+        const st = document.createElement("style");
+        st.id = "rmNotifStyles";
+        st.textContent = `
+            .rm-notif-dropdown{position:absolute;right:0;top:calc(100% + 8px);width:320px;max-width:90vw;background:#141619;color:#f4f4f5;border:1px solid rgba(255,255,255,0.12);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.35);z-index:1000;overflow:hidden;opacity:0;transform:translateY(-6px);transition:opacity .18s ease,transform .18s ease;}
+            .rm-notif-dropdown.is-open{opacity:1;transform:translateY(0);}
+            @media (prefers-reduced-motion:reduce){.rm-notif-dropdown{transition:none;transform:none;}}
+            .rm-notif-head{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;font-size:13px;}
+            .rm-notif-head span{font-size:11px;color:#a1a1aa;}
+            .rm-notif-list{max-height:300px;overflow-y:auto;padding:6px;}
+            .rm-notif-empty{padding:16px;text-align:center;font-size:12px;color:#a1a1aa;}
+            .rm-notif-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;text-decoration:none;color:inherit;transition:background 0.15s;}
+            .rm-notif-item:hover{background:rgba(255,255,255,0.06);}
+            .rm-notif-item.is-read{opacity:0.65;}
+            .rm-notif-badge{width:7px;height:7px;border-radius:50%;background:#c9a25e;margin-top:5px;flex-shrink:0;}
+            .rm-notif-item.is-read .rm-notif-badge{background:transparent;}
+            .rm-notif-item-body{min-width:0;flex:1;}
+            .rm-notif-item-title{font-size:13px;font-weight:600;color:#f4f4f5;margin-bottom:2px;}
+            .rm-notif-item-desc{font-size:12px;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+            html[data-theme="light"] .rm-notif-dropdown{background:#ffffff;color:#111827;border-color:rgba(0,0,0,0.1);box-shadow:0 12px 32px rgba(0,0,0,0.12);}
+            html[data-theme="light"] .rm-notif-head{border-bottom-color:rgba(0,0,0,0.08);}
+            html[data-theme="light"] .rm-notif-head span,html[data-theme="light"] .rm-notif-empty,html[data-theme="light"] .rm-notif-item-desc{color:#6b7280;}
+            html[data-theme="light"] .rm-notif-item-title{color:#111827;}
+            html[data-theme="light"] .rm-notif-item:hover{background:rgba(0,0,0,0.04);}
+            .rm-sidebar-ad{margin:auto 12px 12px;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,0.18);flex-shrink:0;}
+            .rm-sidebar-ad img{display:block;width:100%;height:auto;object-fit:cover;}
+            body.sidebar-collapsed .rm-sidebar-ad,.sidebar.collapsed .rm-sidebar-ad{display:none;}
+        `;
+        document.head.appendChild(st);
+    }
+
+    async function loadNotifications() {
+        if (!notifList) return;
+        let items = [];
+        let unreadCount = 0;
+        try {
+            const data = await apiRequest("/api/notifications").catch(() => null);
+            if (data && Array.isArray(data.notifications)) {
+                items = data.notifications.map(n => ({
+                    id: n.id,
+                    title: n.title,
+                    desc: n.body || "",
+                    href: n.link ? appUrl(n.link.replace(/^\//, "")) : "#",
+                    isRead: Boolean(n.isRead)
+                }));
+                unreadCount = Number(data.unreadCount || 0);
+            }
+        } catch {
+        }
+
+        if (notifDot) notifDot.hidden = unreadCount === 0;
+        if (notifCount) notifCount.textContent = unreadCount ? `${unreadCount}` : "0";
+
+        if (!items.length) {
+            notifList.innerHTML = `<div class="rm-notif-empty">Новых уведомлений нет</div>`;
+            return;
+        }
+
+        notifList.innerHTML = items.map(item => `
+            <a href="${item.href}" class="rm-notif-item${item.isRead ? " is-read" : ""}" data-notif-id="${item.id}">
+                <span class="rm-notif-badge"></span>
+                <div class="rm-notif-item-body">
+                    <div class="rm-notif-item-title">${escapeHtml(item.title)}</div>
+                    <div class="rm-notif-item-desc">${escapeHtml(item.desc)}</div>
+                </div>
+                <button type="button" class="rm-notif-del-btn" data-del-id="${item.id}" title="Удалить уведомление" style="background:none;border:none;color:inherit;opacity:0.55;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;flex-shrink:0;">×</button>
+            </a>
+        `).join("");
+
+        notifList.querySelectorAll(".rm-notif-del-btn").forEach(btn => {
+            btn.addEventListener("click", async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const nid = Number(btn.getAttribute("data-del-id"));
+                btn.closest(".rm-notif-item")?.remove();
+                const remaining = notifList.querySelectorAll(".rm-notif-item").length;
+                if (notifDot) notifDot.hidden = remaining === 0;
+                if (notifCount) notifCount.textContent = remaining ? `${remaining}` : "0";
+                if (remaining === 0) {
+                    notifList.innerHTML = `<div class="rm-notif-empty">Новых уведомлений нет</div>`;
+                }
+                if (nid) {
+                    await apiRequest("/api/notifications/read", {
+                        method: "POST",
+                        body: JSON.stringify({ notificationId: nid })
+                    }).catch(() => {});
+                }
+            });
+        });
+
+        notifList.querySelectorAll(".rm-notif-item").forEach(el => {
+            el.addEventListener("click", async (e) => {
+                e.preventDefault();
+                const nid = Number(el.getAttribute("data-notif-id"));
+                const href = el.getAttribute("href");
+                el.remove();
+                const remaining = notifList.querySelectorAll(".rm-notif-item").length;
+                if (notifDot) notifDot.hidden = remaining === 0;
+                if (notifCount) notifCount.textContent = remaining ? `${remaining}` : "0";
+                if (remaining === 0) {
+                    notifList.innerHTML = `<div class="rm-notif-empty">Новых уведомлений нет</div>`;
+                }
+                if (nid) {
+                    await apiRequest("/api/notifications/read", {
+                        method: "POST",
+                        body: JSON.stringify({ notificationId: nid })
+                    }).catch(() => {});
+                }
+                if (href && href !== "#") {
+                    window.location.href = href;
+                }
+            });
+        });
+
+        const markAllBtn = document.getElementById("rmNotifMarkAll");
+        if (markAllBtn) {
+            markAllBtn.onclick = async (e) => {
+                e.stopPropagation();
+                await apiRequest("/api/notifications/read", {
+                    method: "POST",
+                    body: JSON.stringify({})
+                }).catch(() => {});
+                loadNotifications();
+            };
+        }
+    }
+
+    function closeNotifDropdown() {
+        if (!notifDropdown || notifDropdown.hidden) return;
+        notifDropdown.classList.remove("is-open");
+        notifBtn?.setAttribute("aria-expanded", "false");
+        setTimeout(() => {
+            if (!notifDropdown.classList.contains("is-open")) notifDropdown.hidden = true;
+        }, 180);
+    }
+
+    if (notifBtn && notifDropdown) {
+        loadNotifications();
+        setInterval(loadNotifications, 15000);
+        notifBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (notifDropdown.hidden) {
+                notifDropdown.hidden = false;
+                requestAnimationFrame(() => notifDropdown.classList.add("is-open"));
+                notifBtn.setAttribute("aria-expanded", "true");
+                loadNotifications();
+            } else {
+                closeNotifDropdown();
+            }
+        });
+        document.addEventListener("click", (e) => {
+            if (!notifDropdown.hidden && !e.target.closest("#rmNotifWrap")) {
+                closeNotifDropdown();
+            }
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeNotifDropdown();
+        });
+    }
 
     const backdrop = document.createElement("div");
     backdrop.className = "rm-sidebar-backdrop";
@@ -462,3 +667,75 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 });
+
+window.hydrateAuthenticatedImages = async function hydrateAuthenticatedImages(root = document) {
+    const token = typeof getToken === "function" ? getToken() : localStorage.getItem("token");
+    if (!token) return;
+    const imgs = root.querySelectorAll("img[data-auth-src]:not([data-auth-loaded])");
+    await Promise.all(Array.from(imgs).map(async (img) => {
+        img.setAttribute("data-auth-loaded", "1");
+        const url = img.getAttribute("data-auth-src");
+        if (!url) return;
+        try {
+            const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+            if (!res.ok) return;
+            const blob = await res.blob();
+            const objUrl = URL.createObjectURL(blob);
+            img.src = objUrl;
+        } catch {
+        }
+    }));
+};
+
+window.openRmLightbox = function openRmLightbox(src, gallery = null, startIndex = 0) {
+    if (!src) return;
+    let overlay = document.getElementById("rmLightbox");
+    if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "rmLightbox";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,0.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .18s ease;";
+        overlay.innerHTML = `
+            <button type="button" id="rmLightboxClose" aria-label="Закрыть" style="position:fixed;top:20px;right:20px;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(20,22,25,0.85);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
+            <button type="button" id="rmLightboxPrev" aria-label="Предыдущее" style="position:fixed;left:20px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(20,22,25,0.85);color:#fff;font-size:22px;cursor:pointer;display:none;align-items:center;justify-content:center;">‹</button>
+            <img id="rmLightboxImg" src="" alt="Просмотр фото" style="max-width:90vw;max-height:86vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.5);">
+            <button type="button" id="rmLightboxNext" aria-label="Следующее" style="position:fixed;right:20px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(20,22,25,0.85);color:#fff;font-size:22px;cursor:pointer;display:none;align-items:center;justify-content:center;">›</button>
+        `;
+        document.body.appendChild(overlay);
+        const close = () => {
+            overlay.style.opacity = "0";
+            setTimeout(() => { overlay.style.display = "none"; }, 180);
+        };
+        overlay.addEventListener("click", (e) => {
+            if (e.target === overlay || e.target.id === "rmLightboxClose") close();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (overlay.style.display === "none") return;
+            if (e.key === "Escape") close();
+            if (e.key === "ArrowLeft") document.getElementById("rmLightboxPrev")?.click();
+            if (e.key === "ArrowRight") document.getElementById("rmLightboxNext")?.click();
+        });
+    }
+
+    const list = Array.isArray(gallery) && gallery.length > 0 ? gallery : [src];
+    let idx = Math.max(0, Math.min(startIndex, list.length - 1));
+    const img = document.getElementById("rmLightboxImg");
+    const prev = document.getElementById("rmLightboxPrev");
+    const next = document.getElementById("rmLightboxNext");
+
+    const showAt = (i) => {
+        idx = (i + list.length) % list.length;
+        if (img) img.src = list[idx];
+    };
+    showAt(idx);
+
+    if (prev && next) {
+        const multi = list.length > 1;
+        prev.style.display = multi ? "flex" : "none";
+        next.style.display = multi ? "flex" : "none";
+        prev.onclick = (e) => { e.stopPropagation(); showAt(idx - 1); };
+        next.onclick = (e) => { e.stopPropagation(); showAt(idx + 1); };
+    }
+
+    overlay.style.display = "flex";
+    requestAnimationFrame(() => { overlay.style.opacity = "1"; });
+};

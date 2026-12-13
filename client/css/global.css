@@ -889,6 +889,13 @@ tbody tr:last-child td {
     transition: opacity 0.22s var(--ease-out-expo);
 }
 
+.modal-overlay[hidden],
+.modal-overlay.hidden,
+.request-modal-overlay[hidden],
+.request-modal-overlay.hidden {
+    display: none !important;
+}
+
 .modal-overlay>section,
 .request-modal-overlay>section,
 .modal-content {

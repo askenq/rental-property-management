@@ -13,6 +13,7 @@ import createRentalsRouter from "./routes/rentals.js";
 import { fileURLToPath } from "url";
 import { createAuth, requireRole } from "./auth.js";
 import createAccountsRouter, { normalizeEmail, validNewPassword } from "./routes/accounts.js";
+import { renderContractPdf } from "./rental/contract-pdf.js";
 import { createRateLimiter } from "./rate-limit.js";
 import { createAdminRouter, createCompanyRouter } from "./routes/workspaces.js";
 import { createPropertyManagementRouter } from "./routes/property-management.js";
@@ -92,8 +93,10 @@ if (process.env.TRUST_PROXY) {
 
 app.disable("x-powered-by");
 app.use((req, res, next) => {
-    res.set({ "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY",
-        "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" });
+    res.set({
+        "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin"
+    });
     const [, prefix, area] = req.path.toLowerCase().split("/");
     const operation = prefix === "api" && auditedApiAreas.has(area) ? area : ["admin", "company"].includes(prefix) ? prefix : null;
     res.on("finish", () => {
@@ -162,7 +165,7 @@ app.get(["/", "/index.html"], async (req, res, next) => {
 
 app.use(cors());
 
-app.use(express.json());
+app.use(express.json({ limit: "6mb" }));
 
 app.get("/assets/rental-pdf/:file", (req, res) => {
     const file = req.params.file;
@@ -919,6 +922,34 @@ app.get(
 
                 });
 
+            if (req.query.includeUsers === "1") {
+                const linkedUserIds = new Set(
+                    tenants.map((t) => t.userId).filter(Boolean)
+                );
+                const registeredUsers = await prisma.user.findMany({
+                    where: {
+                        role: "TENANT",
+                        workspace: null,
+                        blockedAt: null,
+                        ...(linkedUserIds.size ? { id: { notIn: [...linkedUserIds] } } : {})
+                    },
+                    orderBy: { name: "asc" },
+                    select: { id: true, name: true, email: true }
+                });
+                const combined = [
+                    ...tenants,
+                    ...registeredUsers.map((u) => ({
+                        id: `user:${u.id}`,
+                        userId: u.id,
+                        fullName: u.name,
+                        email: u.email,
+                        status: "ACTIVE",
+                        isRegisteredUser: true
+                    }))
+                ];
+                return res.json(combined);
+            }
+
             res.json(tenants);
 
         } catch (error) {
@@ -1148,6 +1179,48 @@ app.post(
 );
 
 app.post(
+    "/api/tenants/:id/reset-password",
+    authenticateToken,
+    requirePortfolio,
+    writePortfolio(prisma, auth, async (req, res, db) => {
+        try {
+            const tenantId = Number(req.params.id);
+            const { password } = req.body ?? {};
+            if (!["OWNER", "MANAGER"].includes(req.user.role)) {
+                return res.status(403).json({ message: "Недостаточно прав" });
+            }
+            if (!Number.isInteger(tenantId) || tenantId <= 0) {
+                return res.status(400).json({ message: "Некорректный ID арендатора" });
+            }
+            if (!validNewPassword(password)) {
+                return res.status(400).json({
+                    message: "Пароль должен содержать минимум 6 символов и занимать не более 72 байт"
+                });
+            }
+            const tenant = await db.tenant.findFirst({
+                where: { id: tenantId, ...tenantScope(req.user, true) },
+                select: { id: true, userId: true }
+            });
+            if (!tenant) {
+                return res.status(404).json({ message: "Арендатор не найден" });
+            }
+            if (!tenant.userId) {
+                return res.status(400).json({ message: "У арендатора ещё нет учётной записи" });
+            }
+            const passwordHash = await bcrypt.hash(password, 10);
+            await db.user.update({
+                where: { id: tenant.userId },
+                data: { passwordHash }
+            });
+            return res.json({ message: "Пароль арендатора обновлён" });
+        } catch (error) {
+            console.error("Ошибка сброса пароля арендатора:", error);
+            return res.status(500).json({ message: "Не удалось сбросить пароль" });
+        }
+    })
+);
+
+app.post(
     "/api/tenants",
     authenticateToken,
     requirePortfolio,
@@ -1165,7 +1238,8 @@ app.post(
                 passportIssuedAt,
                 status,
                 notes,
-                propertyId
+                propertyId,
+                password
 
             } = req.body;
 
@@ -1349,87 +1423,121 @@ app.post(
                 return res.status(400).json({ message: "Выберите назначенный вам объект" });
             }
 
+            const trimmedPassword = typeof password === "string" ? password : "";
+            const normalizedEmail = email ? email.trim().toLowerCase() : null;
+
+            if (trimmedPassword) {
+                if (!normalizedEmail) {
+                    return res.status(400).json({
+                        message: "Для создания учётной записи укажите email арендатора"
+                    });
+                }
+                if (!validNewPassword(trimmedPassword)) {
+                    return res.status(400).json({
+                        message: "Пароль должен содержать минимум 6 символов и занимать не более 72 байт"
+                    });
+                }
+                const existingUser = await db.user.findUnique({
+                    where: { email: normalizedEmail }
+                });
+                if (existingUser) {
+                    return res.status(409).json({
+                        message: "Пользователь с таким email уже существует"
+                    });
+                }
+            }
+
             const tenant =
                 await (async (tx) => {
+                    let createdUserId = null;
+                    if (trimmedPassword && normalizedEmail) {
+                        const passwordHash = await bcrypt.hash(trimmedPassword, 10);
+                        const createdUser = await tx.user.create({
+                            data: {
+                                name: fullName.trim(),
+                                email: normalizedEmail,
+                                passwordHash,
+                                role: "TENANT"
+                            },
+                            select: { id: true }
+                        });
+                        createdUserId = createdUser.id;
+                    }
 
-                        const createdTenant =
-                            await tx.tenant.create({
+                    const createdTenant =
+                        await tx.tenant.create({
 
-                                data: {
+                            data: {
 
-                                    fullName:
-                                        fullName.trim(),
+                                fullName:
+                                    fullName.trim(),
 
-                                    email:
-                                        email
-                                            ? email
-                                                .trim()
-                                                .toLowerCase()
-                                            : null,
+                                email: normalizedEmail,
 
-                                    phone:
-                                        phone
-                                            ? phone.trim()
-                                            : null,
+                                phone:
+                                    phone
+                                        ? phone.trim()
+                                        : null,
 
-                                    passportSeries:
-                                        passportSeries
-                                            ? passportSeries.trim()
-                                            : null,
+                                passportSeries:
+                                    passportSeries
+                                        ? passportSeries.trim()
+                                        : null,
 
-                                    passportNumber:
-                                        passportNumber
-                                            ? passportNumber.trim()
-                                            : null,
+                                passportNumber:
+                                    passportNumber
+                                        ? passportNumber.trim()
+                                        : null,
 
-                                    passportIssuedAt:
-                                        parsedPassportDate,
+                                passportIssuedAt:
+                                    parsedPassportDate,
 
-                                    status:
-                                        tenantStatus,
+                                status:
+                                    tenantStatus,
 
-                                    notes:
-                                        notes
-                                            ? notes.trim()
-                                            : null,
+                                notes:
+                                    notes
+                                        ? notes.trim()
+                                        : null,
 
-                                    ownerId: property?.ownerId ?? req.user.id
+                                ownerId: property?.ownerId ?? req.user.id,
+                                userId: createdUserId
 
-                                }
+                            }
 
-                            });
+                        });
 
-                        if (property) {
+                    if (property) {
 
-                            await tx.property.update({
+                        await tx.property.update({
 
-                                where: {
+                            where: {
 
-                                    id:
-                                        property.id
+                                id:
+                                    property.id
 
-                                },
+                            },
 
-                                data: {
+                            data: {
 
-                                    tenantId:
-                                        createdTenant.id,
+                                tenantId:
+                                    createdTenant.id,
 
-                                    tenantName:
-                                        createdTenant.fullName,
+                                tenantName:
+                                    createdTenant.fullName,
 
-                                    status:
-                                        "RENTED"
+                                status:
+                                    "RENTED"
 
-                                }
+                            }
 
-                            });
+                        });
 
-                        }
+                    }
 
-                        return createdTenant;
+                    return createdTenant;
 
-                    })(db);
+                })(db);
 
             res.status(201).json({
 
@@ -1525,7 +1633,8 @@ app.put(
                 passportIssuedAt,
                 status,
                 notes,
-                propertyId
+                propertyId,
+                password
 
             } = req.body;
 
@@ -1686,7 +1795,7 @@ app.put(
                                     numericPropertyId,
 
                                 ...propertyScope(req.user),
-                                    ownerId: existingTenant.ownerId
+                                ownerId: existingTenant.ownerId
 
                             }
 
@@ -1729,174 +1838,34 @@ app.put(
             const updatedTenant =
                 await (async (tx) => {
 
-                        if (
-                            propertyId !== undefined
+                    if (
+                        propertyId !== undefined
+                    ) {
+
+                        for (
+                            const oldProperty
+                            of existingTenant.properties
                         ) {
 
-                            for (
-                                const oldProperty
-                                of existingTenant.properties
-                            ) {
-
-                                await tx.property.update({
-
-                                    where: {
-
-                                        id:
-                                            oldProperty.id
-
-                                    },
-
-                                    data: {
-
-                                        tenantId:
-                                            null,
-
-                                        tenantName:
-                                            null,
-
-                                        status:
-                                            "AVAILABLE"
-
-                                    }
-
-                                });
-
-                            }
-
-                            if (
-                                newProperty
-                            ) {
-
-                                await tx.property.update({
-
-                                    where: {
-
-                                        id:
-                                            newProperty.id
-
-                                    },
-
-                                    data: {
-
-                                        tenantId:
-                                            id,
-
-                                        tenantName:
-                                            fullName !== undefined
-                                                ? fullName.trim()
-                                                : existingTenant.fullName,
-
-                                        status:
-                                            "RENTED"
-
-                                    }
-
-                                });
-
-                            }
-
-                        }
-
-                        const tenant =
-                            await tx.tenant.update({
+                            await tx.property.update({
 
                                 where: {
 
-                                    id
+                                    id:
+                                        oldProperty.id
 
                                 },
 
                                 data: {
 
-                                    ...(fullName !== undefined && {
-
-                                        fullName:
-                                            fullName.trim()
-
-                                    }),
-
-                                    ...(email !== undefined && {
-
-                                        email:
-                                            email
-                                                ? email
-                                                    .trim()
-                                                    .toLowerCase()
-                                                : null
-
-                                    }),
-
-                                    ...(phone !== undefined && {
-
-                                        phone:
-                                            phone
-                                                ? phone.trim()
-                                                : null
-
-                                    }),
-
-                                    ...(passportSeries !== undefined && {
-
-                                        passportSeries:
-                                            passportSeries
-                                                ? passportSeries.trim()
-                                                : null
-
-                                    }),
-
-                                    ...(passportNumber !== undefined && {
-
-                                        passportNumber:
-                                            passportNumber
-                                                ? passportNumber.trim()
-                                                : null
-
-                                    }),
-
-                                    ...(passportIssuedAt !== undefined && {
-
-                                        passportIssuedAt:
-                                            parsedPassportDate
-
-                                    }),
-
-                                    ...(status !== undefined && {
-
-                                        status
-
-                                    }),
-
-                                    ...(notes !== undefined && {
-
-                                        notes:
-                                            notes
-                                                ? notes.trim()
-                                                : null
-
-                                    })
-
-                                }
-
-                            });
-
-                        if (
-                            fullName !== undefined
-                        ) {
-
-                            await tx.property.updateMany({
-
-                                where: {
-
-                                    tenantId: id,
-                                    ...propertyScope(req.user)
-
-                                },
-
-                                data: {
+                                    tenantId:
+                                        null,
 
                                     tenantName:
-                                        fullName.trim()
+                                        null,
+
+                                    status:
+                                        "AVAILABLE"
 
                                 }
 
@@ -1904,9 +1873,149 @@ app.put(
 
                         }
 
-                        return tenant;
+                        if (
+                            newProperty
+                        ) {
 
-                    })(db);
+                            await tx.property.update({
+
+                                where: {
+
+                                    id:
+                                        newProperty.id
+
+                                },
+
+                                data: {
+
+                                    tenantId:
+                                        id,
+
+                                    tenantName:
+                                        fullName !== undefined
+                                            ? fullName.trim()
+                                            : existingTenant.fullName,
+
+                                    status:
+                                        "RENTED"
+
+                                }
+
+                            });
+
+                        }
+
+                    }
+
+                    const tenant =
+                        await tx.tenant.update({
+
+                            where: {
+
+                                id
+
+                            },
+
+                            data: {
+
+                                ...(fullName !== undefined && {
+
+                                    fullName:
+                                        fullName.trim()
+
+                                }),
+
+                                ...(email !== undefined && {
+
+                                    email:
+                                        email
+                                            ? email
+                                                .trim()
+                                                .toLowerCase()
+                                            : null
+
+                                }),
+
+                                ...(phone !== undefined && {
+
+                                    phone:
+                                        phone
+                                            ? phone.trim()
+                                            : null
+
+                                }),
+
+                                ...(passportSeries !== undefined && {
+
+                                    passportSeries:
+                                        passportSeries
+                                            ? passportSeries.trim()
+                                            : null
+
+                                }),
+
+                                ...(passportNumber !== undefined && {
+
+                                    passportNumber:
+                                        passportNumber
+                                            ? passportNumber.trim()
+                                            : null
+
+                                }),
+
+                                ...(passportIssuedAt !== undefined && {
+
+                                    passportIssuedAt:
+                                        parsedPassportDate
+
+                                }),
+
+                                ...(status !== undefined && {
+
+                                    status
+
+                                }),
+
+                                ...(notes !== undefined && {
+
+                                    notes:
+                                        notes
+                                            ? notes.trim()
+                                            : null
+
+                                })
+
+                            }
+
+                        });
+
+                    if (
+                        fullName !== undefined
+                    ) {
+
+                        await tx.property.updateMany({
+
+                            where: {
+
+                                tenantId: id,
+                                ...propertyScope(req.user)
+
+                            },
+
+                            data: {
+
+                                tenantName:
+                                    fullName.trim()
+
+                            }
+
+                        });
+
+                    }
+
+                    return tenant;
+
+                })(db);
 
             res.json({
 
@@ -1995,48 +2104,48 @@ app.delete(
 
             await (async (tx) => {
 
-                    for (
-                        const property
-                        of tenant.properties
-                    ) {
+                for (
+                    const property
+                    of tenant.properties
+                ) {
 
-                        await tx.property.update({
-
-                            where: {
-
-                                id:
-                                    property.id
-
-                            },
-
-                            data: {
-
-                                tenantId:
-                                    null,
-
-                                tenantName:
-                                    null,
-
-                                status:
-                                    "AVAILABLE"
-
-                            }
-
-                        });
-
-                    }
-
-                    await tx.tenant.delete({
+                    await tx.property.update({
 
                         where: {
 
-                            id
+                            id:
+                                property.id
+
+                        },
+
+                        data: {
+
+                            tenantId:
+                                null,
+
+                            tenantName:
+                                null,
+
+                            status:
+                                "AVAILABLE"
 
                         }
 
                     });
 
-                })(db);
+                }
+
+                await tx.tenant.delete({
+
+                    where: {
+
+                        id
+
+                    }
+
+                });
+
+            })(db);
 
             res.json({
 
@@ -2338,6 +2447,43 @@ app.get(
                 0
             );
 
+            const [
+                activeRequestsCount,
+                recentRequests,
+                participantRows
+            ] = await Promise.all([
+                prisma.request.count({
+                    where: {
+                        tenant: { userId: req.user.id },
+                        status: { in: ["NEW", "IN_PROGRESS", "WAITING"] }
+                    }
+                }),
+                prisma.request.findMany({
+                    where: { tenant: { userId: req.user.id } },
+                    orderBy: { createdAt: "desc" },
+                    take: 3,
+                    include: {
+                        property: { select: { id: true, name: true, address: true } }
+                    }
+                }),
+                prisma.conversationParticipant.findMany({
+                    where: { userId: req.user.id },
+                    select: { conversationId: true }
+                })
+            ]);
+
+            const convIds = participantRows.map((p) => p.conversationId);
+            const recentMessages = convIds.length
+                ? await prisma.message.findMany({
+                    where: { conversationId: { in: convIds } },
+                    orderBy: { createdAt: "desc" },
+                    take: 3,
+                    include: {
+                        sender: { select: { id: true, name: true, role: true } }
+                    }
+                })
+                : [];
+
             return res.json({
                 tenant: {
                     id: tenants[0]?.id ?? null,
@@ -2347,13 +2493,17 @@ app.get(
                 },
                 properties: tenants.flatMap(tenant => tenant.properties),
                 contracts: activeContracts,
+                allContractsCount: contracts.length,
                 totalRent,
                 nextPayment: nextPayment && { ...nextPayment, amount: nextPayment.debt },
                 totalDebt,
                 paymentsCount: payments.length,
                 paidPaymentsCount: payments.filter(
                     payment => payment.status === "PAID"
-                ).length
+                ).length,
+                activeRequestsCount,
+                recentRequests,
+                recentMessages
             });
         } catch (error) {
             console.error(
@@ -2367,6 +2517,306 @@ app.get(
         }
     }
 );
+
+app.get("/api/tenant/contracts", authenticateToken, async (req, res) => {
+    try {
+        if (req.user.role !== "TENANT") {
+            return res.status(403).json({ message: "Доступ разрешён только арендаторам" });
+        }
+        const tenantFilter = {
+            OR: [
+                { userId: req.user.id },
+                ...(req.user.email ? [{ email: req.user.email }] : [])
+            ]
+        };
+        const contracts = await prisma.contract.findMany({
+            where: { tenant: tenantFilter },
+            orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+            include: {
+                property: {
+                    include: {
+                        manager: { select: { id: true, name: true, email: true } }
+                    }
+                },
+                owner: { select: { id: true, name: true, email: true } },
+                tenant: { select: { id: true, fullName: true, email: true, phone: true } },
+                rentalApplication: { select: { id: true, status: true } }
+            }
+        });
+        return res.json({ contracts });
+    } catch (error) {
+        console.error("Ошибка загрузки договоров арендатора:", error);
+        return res.status(500).json({ message: "Не удалось загрузить договоры" });
+    }
+});
+
+app.get("/api/tenant/contracts/:id/pdf", authenticateToken, async (req, res) => {
+    try {
+        if (req.user.role !== "TENANT") {
+            return res.status(403).json({ message: "Доступ разрешён только арендаторам" });
+        }
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({ message: "Некорректный ID договора" });
+        }
+        const contract = await prisma.contract.findFirst({
+            where: { id, tenant: { userId: req.user.id } },
+            include: {
+                property: true,
+                owner: { select: { id: true, name: true, email: true } },
+                tenant: { select: { id: true, fullName: true, email: true, phone: true } }
+            }
+        });
+        if (!contract) {
+            return res.status(404).json({ message: "Договор не найден" });
+        }
+        const buffer = await renderContractPdf(contract);
+        const safeNum = String(contract.number || contract.id).replace(/[^a-zA-Z0-9_-]/g, "_");
+        res.set("Content-Type", "application/pdf");
+        res.set("Content-Disposition", `attachment; filename="contract-${safeNum}.pdf"`);
+        res.set("Cache-Control", "private, no-store");
+        return res.send(buffer);
+    } catch (error) {
+        console.error("Ошибка формирования PDF договора:", error);
+        return res.status(500).json({ message: "Не удалось сформировать файл договора" });
+    }
+});
+
+app.get("/api/notifications", authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const [notifications, unreadCount] = await Promise.all([
+            prisma.notification.findMany({
+                where: { userId, isRead: false },
+                orderBy: { createdAt: "desc" },
+                take: 25
+            }),
+            prisma.notification.count({
+                where: { userId, isRead: false }
+            })
+        ]);
+        return res.json({ notifications, unreadCount });
+    } catch (error) {
+        console.error("Ошибка получения уведомлений:", error);
+        return res.status(500).json({ message: "Не удалось загрузить уведомления" });
+    }
+});
+
+app.post("/api/notifications/read", authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const notificationId = Number(req.body?.notificationId);
+        if (Number.isInteger(notificationId) && notificationId > 0) {
+            await prisma.notification.updateMany({
+                where: { id: notificationId, userId },
+                data: { isRead: true }
+            });
+        } else {
+            await prisma.notification.updateMany({
+                where: { userId, isRead: false },
+                data: { isRead: true }
+            });
+        }
+        return res.json({ ok: true });
+    } catch (error) {
+        console.error("Ошибка отметки уведомлений:", error);
+        return res.status(500).json({ message: "Не удалось обновить уведомления" });
+    }
+});
+
+app.post("/api/tenant/change-password", authenticateToken, async (req, res) => {
+    try {
+        if (req.user.role !== "TENANT") {
+            return res.status(403).json({ message: "Доступ только для арендаторов" });
+        }
+        const { currentPassword, newPassword } = req.body ?? {};
+        if (typeof currentPassword !== "string" || !currentPassword) {
+            return res.status(400).json({ message: "Введите текущий пароль" });
+        }
+        if (!validNewPassword(newPassword)) {
+            return res.status(400).json({
+                message: "Новый пароль должен содержать минимум 6 символов и занимать не более 72 байт"
+            });
+        }
+        const user = await prisma.user.findUnique({
+            where: { id: req.user.id },
+            select: { id: true, passwordHash: true }
+        });
+        if (!user) {
+            return res.status(404).json({ message: "Пользователь не найден" });
+        }
+        const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
+        if (!isValid) {
+            return res.status(400).json({ message: "Неверный текущий пароль" });
+        }
+        const passwordHash = await bcrypt.hash(newPassword, 10);
+        await prisma.user.update({
+            where: { id: req.user.id },
+            data: { passwordHash }
+        });
+        return res.json({ message: "Пароль успешно изменён" });
+    } catch (error) {
+        console.error("Ошибка смены пароля арендатора:", error);
+        return res.status(500).json({ message: "Не удалось изменить пароль" });
+    }
+});
+
+app.get("/api/tenant/profile", authenticateToken, async (req, res) => {
+    try {
+        if (req.user.role !== "TENANT") {
+            return res.status(403).json({ message: "Доступ разрешён только арендаторам" });
+        }
+        const [user, tenant] = await Promise.all([
+            prisma.user.findUnique({
+                where: { id: req.user.id },
+                select: { id: true, name: true, email: true, role: true, createdAt: true }
+            }),
+            prisma.tenant.findFirst({
+                where: { userId: req.user.id },
+                orderBy: { id: "asc" },
+                select: { id: true, fullName: true, phone: true, email: true }
+            })
+        ]);
+        if (!user) {
+            return res.status(404).json({ message: "Пользователь не найден" });
+        }
+        return res.json({
+            profile: {
+                id: user.id,
+                name: tenant?.fullName || user.name,
+                email: user.email,
+                phone: tenant?.phone || "",
+                role: user.role,
+                createdAt: user.createdAt
+            }
+        });
+    } catch (error) {
+        console.error("Ошибка загрузки профиля арендатора:", error);
+        return res.status(500).json({ message: "Не удалось загрузить профиль" });
+    }
+});
+
+app.patch("/api/tenant/profile", authenticateToken, async (req, res) => {
+    try {
+        if (req.user.role !== "TENANT") {
+            return res.status(403).json({ message: "Доступ разрешён только арендаторам" });
+        }
+        const rawName = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+        const rawPhone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+        const rawEmail = req.body?.email !== undefined ? normalizeEmail(req.body.email) : undefined;
+
+        if (rawName.length < 2 || rawName.length > 180) {
+            return res.status(400).json({ message: "Имя должно содержать от 2 до 180 символов" });
+        }
+        if (rawPhone.length > 40) {
+            return res.status(400).json({ message: "Телефон не должен превышать 40 символов" });
+        }
+        if (req.body?.email !== undefined && !rawEmail) {
+            return res.status(400).json({ message: "Укажите корректный email" });
+        }
+
+        const updated = await prisma.$transaction(async (tx) => {
+            const userData = { name: rawName };
+            if (rawEmail && rawEmail !== req.user.email) {
+                const existing = await tx.user.findUnique({ where: { email: rawEmail }, select: { id: true } });
+                if (existing && existing.id !== req.user.id) {
+                    const err = new Error("Пользователь с таким email уже существует");
+                    err.statusCode = 409;
+                    throw err;
+                }
+                userData.email = rawEmail;
+            }
+            const user = await tx.user.update({
+                where: { id: req.user.id },
+                data: userData,
+                select: { id: true, name: true, email: true, role: true }
+            });
+            await tx.tenant.updateMany({
+                where: { userId: req.user.id },
+                data: {
+                    fullName: rawName,
+                    phone: rawPhone || null,
+                    ...(userData.email ? { email: userData.email } : {})
+                }
+            });
+            return { ...user, phone: rawPhone };
+        });
+
+        return res.json({
+            message: "Профиль обновлён",
+            profile: updated
+        });
+    } catch (error) {
+        if (error?.statusCode === 409) {
+            return res.status(409).json({ message: error.message });
+        }
+        console.error("Ошибка обновления профиля арендатора:", error);
+        return res.status(500).json({ message: "Не удалось сохранить профиль" });
+    }
+});
+
+async function resolveContractTenant(db, ownerId, rawTenantId) {
+    if (typeof rawTenantId === "string" && rawTenantId.startsWith("user:")) {
+        const userId = Number(rawTenantId.slice(5));
+        if (!Number.isInteger(userId) || userId <= 0) {
+            return { errorStatus: 400, message: "Некорректный ID арендатора" };
+        }
+        const user = await db.user.findFirst({
+            where: { id: userId, role: "TENANT", workspace: null, blockedAt: null },
+            select: { id: true, name: true, email: true }
+        });
+        if (!user) {
+            return { errorStatus: 404, message: "Арендатор не найден" };
+        }
+        const tenant = await db.tenant.upsert({
+            where: { ownerId_userId: { ownerId, userId: user.id } },
+            create: {
+                ownerId,
+                userId: user.id,
+                fullName: user.name,
+                email: user.email,
+                status: "ACTIVE"
+            },
+            update: {}
+        });
+        return { tenant };
+    }
+
+    const numericId = Number(rawTenantId);
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+        return { errorStatus: 400, message: "Некорректный ID арендатора" };
+    }
+    let tenant = await db.tenant.findFirst({
+        where: { id: numericId, ownerId }
+    });
+    if (!tenant) {
+        return { errorStatus: 404, message: "Арендатор не найден" };
+    }
+    if (!tenant.userId && tenant.email) {
+        const matchedUser = await db.user.findFirst({
+            where: {
+                email: tenant.email.toLowerCase(),
+                role: "TENANT",
+                workspace: null,
+                blockedAt: null
+            },
+            select: { id: true }
+        });
+        if (matchedUser) {
+            const alreadyLinked = await db.tenant.findFirst({
+                where: { ownerId, userId: matchedUser.id },
+                select: { id: true }
+            });
+            if (!alreadyLinked) {
+                tenant = await db.tenant.update({
+                    where: { id: tenant.id },
+                    data: { userId: matchedUser.id }
+                });
+            }
+        }
+    }
+    return { tenant };
+}
 
 app.post(
     "/api/contracts",
@@ -2522,8 +2972,8 @@ app.post(
 
             const numericDeposit =
                 deposit === undefined ||
-                deposit === null ||
-                deposit === ""
+                    deposit === null ||
+                    deposit === ""
                     ? null
                     : Number(deposit);
 
@@ -2646,119 +3096,102 @@ app.post(
 
             }
 
-            const tenant =
-                await db.tenant.findFirst({
-
-                    where: {
-
-                        id:
-                            Number(tenantId),
-
-                        ...tenantScope(req.user),
-                        ownerId: property.ownerId
-
-                    }
-
+            const resolvedTenant = await resolveContractTenant(db, property.ownerId, tenantId);
+            if (resolvedTenant.errorStatus) {
+                return res.status(resolvedTenant.errorStatus).json({
+                    message: resolvedTenant.message
                 });
-
-            if (!tenant) {
-
-                return res.status(404).json({
-
-                    message:
-                        "Арендатор не найден"
-
-                });
-
             }
+            const tenant = resolvedTenant.tenant;
+            const resolvedTenantId = tenant.id;
 
             const contract =
                 await (async (tx) => {
 
-                        const createdContract =
-                            await tx.contract.create({
+                    const createdContract =
+                        await tx.contract.create({
 
-                                data: {
+                            data: {
 
-                                    number:
-                                        contractNumber,
+                                number:
+                                    contractNumber,
 
-                                    startDate:
-                                        parsedStartDate,
+                                startDate:
+                                    parsedStartDate,
 
-                                    endDate:
-                                        parsedEndDate,
+                                endDate:
+                                    parsedEndDate,
 
-                                    rent:
-                                        numericRent,
+                                rent:
+                                    numericRent,
 
-                                    deposit:
-                                        numericDeposit,
+                                deposit:
+                                    numericDeposit,
 
-                                    paymentDay:
-                                        numericPaymentDay,
+                                paymentDay:
+                                    numericPaymentDay,
 
-                                    status:
-                                        contractStatus,
+                                status:
+                                    contractStatus,
 
-                                    notes:
-                                        notes
-                                            ? notes.trim()
-                                            : null,
+                                notes:
+                                    notes
+                                        ? notes.trim()
+                                        : null,
 
-                                    ownerId: property.ownerId,
+                                ownerId: property.ownerId,
 
-                                    propertyId:
-                                        Number(propertyId),
+                                propertyId:
+                                    Number(propertyId),
 
-                                    tenantId:
-                                        Number(tenantId)
+                                tenantId:
+                                    resolvedTenantId
 
-                                },
+                            },
 
-                                include: {
+                            include: {
 
-                                    property: true,
+                                property: true,
 
-                                    tenant: true
+                                tenant: true
 
-                                }
+                            }
 
-                            });
+                        });
 
-                        if (
-                            contractStatus === "ACTIVE"
-                        ) {
+                    if (
+                        contractStatus === "ACTIVE"
+                    ) {
 
-                            await tx.property.update({
+                        await tx.property.update({
 
-                                where: {
+                            where: {
 
-                                    id:
-                                        Number(propertyId)
+                                id:
+                                    Number(propertyId)
 
-                                },
+                            },
 
-                                data: {
+                            data: {
 
-                                    status:
-                                        "RENTED",
+                                status:
+                                    "RENTED",
 
-                                    tenantId:
-                                        Number(tenantId),
+                                tenantId:
+                                    resolvedTenantId,
 
-                                    tenantName:
-                                        tenant.fullName
+                                tenantName:
+                                    tenant.fullName
 
-                                }
+                            }
 
-                            });
+                        });
 
-                        }
+                    }
 
-                        return createdContract;
+                    return createdContract;
 
-                    })(db);
+                })(db);
 
             res.status(201).json({
 
@@ -3023,7 +3456,7 @@ app.put(
 
                 newDeposit =
                     deposit === null ||
-                    deposit === ""
+                        deposit === ""
                         ? null
                         : Number(deposit);
 
@@ -3057,7 +3490,7 @@ app.put(
 
                 newPaymentDay =
                     paymentDay === null ||
-                    paymentDay === ""
+                        paymentDay === ""
                         ? null
                         : Number(paymentDay);
 
@@ -3124,7 +3557,7 @@ app.put(
                             newPropertyId,
 
                         ...propertyScope(req.user),
-                            ownerId: existingContract.ownerId
+                        ownerId: existingContract.ownerId
 
                     }
 
@@ -3190,9 +3623,7 @@ app.put(
 
                         id:
                             newTenantId,
-
-                        ...tenantScope(req.user),
-                            ownerId: existingContract.ownerId
+                        ownerId: existingContract.ownerId
 
                     }
 
@@ -3202,173 +3633,183 @@ app.put(
                 tenantId !== undefined
             ) {
 
-                newTenantId =
-                    Number(tenantId);
-
-                if (
-                    Number.isNaN(
-                        newTenantId
-                    )
-                ) {
-
-                    return res.status(400).json({
-
-                        message:
-                            "Некорректный ID арендатора"
-
+                const resolvedTenant = await resolveContractTenant(db, existingContract.ownerId, tenantId);
+                if (resolvedTenant.errorStatus) {
+                    return res.status(resolvedTenant.errorStatus).json({
+                        message: resolvedTenant.message
                     });
-
                 }
-
-                tenant =
-                    await db.tenant.findFirst({
-
-                        where: {
-
-                            id:
-                                newTenantId,
-
-                            ...tenantScope(req.user),
-                            ownerId: existingContract.ownerId
-
-                        }
-
-                    });
-
-                if (!tenant) {
-
-                    return res.status(404).json({
-
-                        message:
-                            "Арендатор не найден"
-
-                    });
-
-                }
+                tenant = resolvedTenant.tenant;
+                newTenantId = tenant.id;
 
             }
 
             const updatedContract =
                 await (async (tx) => {
 
-                        if (
-                            newPropertyId !==
-                            existingContract.propertyId
-                        ) {
+                    if (
+                        newPropertyId !==
+                        existingContract.propertyId
+                    ) {
 
-                            const otherContract =
-                                await tx.contract.findFirst({
-
-                                    where: {
-
-                                        propertyId:
-                                            existingContract.propertyId,
-
-                                        status:
-                                            "ACTIVE",
-
-                                        NOT: {
-
-                                            id
-
-                                        }
-
-                                    }
-
-                                });
-
-                            if (!otherContract) {
-
-                                await tx.property.update({
-
-                                    where: {
-
-                                        id:
-                                            existingContract.propertyId
-
-                                    },
-
-                                    data: {
-
-                                        tenantId:
-                                            null,
-
-                                        tenantName:
-                                            null,
-
-                                        status:
-                                            "AVAILABLE"
-
-                                    }
-
-                                });
-
-                            }
-
-                        }
-
-                        const contract =
-                            await tx.contract.update({
+                        const otherContract =
+                            await tx.contract.findFirst({
 
                                 where: {
 
-                                    id
+                                    propertyId:
+                                        existingContract.propertyId,
+
+                                    status:
+                                        "ACTIVE",
+
+                                    NOT: {
+
+                                        id
+
+                                    }
+
+                                }
+
+                            });
+
+                        if (!otherContract) {
+
+                            await tx.property.update({
+
+                                where: {
+
+                                    id:
+                                        existingContract.propertyId
 
                                 },
 
                                 data: {
 
-                                    number:
-                                        newNumber,
+                                    tenantId:
+                                        null,
 
-                                    startDate:
-                                        newStartDate,
-
-                                    endDate:
-                                        newEndDate,
-
-                                    rent:
-                                        newRent,
-
-                                    deposit:
-                                        newDeposit,
-
-                                    paymentDay:
-                                        newPaymentDay,
+                                    tenantName:
+                                        null,
 
                                     status:
-                                        newStatus,
+                                        "AVAILABLE"
 
-                                    notes:
-                                        notes !== undefined
-                                            ? (
-                                                notes
-                                                    ? notes.trim()
-                                                    : null
-                                            )
-                                            : existingContract.notes,
+                                }
+
+                            });
+
+                        }
+
+                    }
+
+                    const contract =
+                        await tx.contract.update({
+
+                            where: {
+
+                                id
+
+                            },
+
+                            data: {
+
+                                number:
+                                    newNumber,
+
+                                startDate:
+                                    newStartDate,
+
+                                endDate:
+                                    newEndDate,
+
+                                rent:
+                                    newRent,
+
+                                deposit:
+                                    newDeposit,
+
+                                paymentDay:
+                                    newPaymentDay,
+
+                                status:
+                                    newStatus,
+
+                                notes:
+                                    notes !== undefined
+                                        ? (
+                                            notes
+                                                ? notes.trim()
+                                                : null
+                                        )
+                                        : existingContract.notes,
+
+                                propertyId:
+                                    newPropertyId,
+
+                                tenantId:
+                                    newTenantId
+
+                            },
+
+                            include: {
+
+                                property: true,
+
+                                tenant: true
+
+                            }
+
+                        });
+
+                    if (
+                        newStatus ===
+                        "ACTIVE"
+                    ) {
+
+                        await tx.property.update({
+
+                            where: {
+
+                                id:
+                                    newPropertyId
+
+                            },
+
+                            data: {
+
+                                status:
+                                    "RENTED",
+
+                                tenantId:
+                                    newTenantId,
+
+                                tenantName:
+                                    tenant.fullName
+
+                            }
+
+                        });
+
+                    } else {
+
+                        const anotherActiveContract =
+                            await tx.contract.findFirst({
+
+                                where: {
 
                                     propertyId:
                                         newPropertyId,
 
-                                    tenantId:
-                                        newTenantId
-
-                                },
-
-                                include: {
-
-                                    property: true,
-
-                                    tenant: true
+                                    status:
+                                        "ACTIVE"
 
                                 }
 
                             });
 
                         if (
-                            newStatus ===
-                            "ACTIVE"
+                            !anotherActiveContract
                         ) {
 
                             await tx.property.update({
@@ -3383,70 +3824,25 @@ app.put(
                                 data: {
 
                                     status:
-                                        "RENTED",
+                                        "AVAILABLE",
 
                                     tenantId:
-                                        newTenantId,
+                                        null,
 
                                     tenantName:
-                                        tenant.fullName
+                                        null
 
                                 }
 
                             });
 
-                        } else {
-
-                            const anotherActiveContract =
-                                await tx.contract.findFirst({
-
-                                    where: {
-
-                                        propertyId:
-                                            newPropertyId,
-
-                                        status:
-                                            "ACTIVE"
-
-                                    }
-
-                                });
-
-                            if (
-                                !anotherActiveContract
-                            ) {
-
-                                await tx.property.update({
-
-                                    where: {
-
-                                        id:
-                                            newPropertyId
-
-                                    },
-
-                                    data: {
-
-                                        status:
-                                            "AVAILABLE",
-
-                                        tenantId:
-                                            null,
-
-                                        tenantName:
-                                            null
-
-                                    }
-
-                                });
-
-                            }
-
                         }
 
-                        return contract;
+                    }
 
-                    })(db);
+                    return contract;
+
+                })(db);
 
             res.json({
 
@@ -3544,60 +3940,60 @@ app.delete(
 
             await (async (tx) => {
 
-                    await tx.contract.delete({
+                await tx.contract.delete({
+
+                    where: {
+
+                        id
+
+                    }
+
+                });
+
+                const activeContract =
+                    await tx.contract.findFirst({
 
                         where: {
 
-                            id
+                            propertyId:
+                                contract.propertyId,
+
+                            status:
+                                "ACTIVE"
 
                         }
 
                     });
 
-                    const activeContract =
-                        await tx.contract.findFirst({
+                if (!activeContract) {
 
-                            where: {
+                    await tx.property.update({
 
-                                propertyId:
-                                    contract.propertyId,
+                        where: {
 
-                                status:
-                                    "ACTIVE"
+                            id:
+                                contract.propertyId
 
-                            }
+                        },
 
-                        });
+                        data: {
 
-                    if (!activeContract) {
+                            tenantId:
+                                null,
 
-                        await tx.property.update({
+                            tenantName:
+                                null,
 
-                            where: {
+                            status:
+                                "AVAILABLE"
 
-                                id:
-                                    contract.propertyId
+                        }
 
-                            },
+                    });
 
-                            data: {
+                }
 
-                                tenantId:
-                                    null,
-
-                                tenantName:
-                                    null,
-
-                                status:
-                                    "AVAILABLE"
-
-                            }
-
-                        });
-
-                    }
-
-                })(db);
+            })(db);
 
             res.json({
 
@@ -3636,7 +4032,7 @@ app.use(
 
 app.use(
     "/api/requests",
-    authenticateToken, requirePortfolio, createRequestsRouter(prisma, auth)
+    authenticateToken, createRequestsRouter(prisma, auth, requirePortfolio)
 );
 
 app.use(
