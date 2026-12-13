@@ -1,8 +1,55 @@
 import express from "express";
 import { propertyScope, requestScope, writePortfolio } from "../portfolio.js";
 
-export default function createRequestsRouter(prisma, auth) {
+export default function createRequestsRouter(prisma, auth, requirePortfolio = (_req, _res, next) => next()) {
     const router = express.Router();
+
+    const statusLabels = {
+        NEW: "Новая",
+        IN_PROGRESS: "В работе",
+        WAITING: "Ожидает",
+        COMPLETED: "Выполнена",
+        CANCELLED: "Отменена"
+    };
+
+    function requestAccessWhere(user) {
+        if (user.role === "TENANT") {
+            return { tenant: { userId: user.id } };
+        }
+        return requestScope(user);
+    }
+
+    function validatePhotos(photos) {
+        if (photos === undefined || photos === null) return { value: undefined };
+        if (!Array.isArray(photos)) return { error: "Некорректный формат фотографий" };
+        if (photos.length > 4) return { error: "Можно прикрепить не более 4 фотографий" };
+        const result = [];
+        for (const item of photos) {
+            const rawUrl = typeof item === "string" ? item : item?.dataUrl;
+            const rawName = typeof item === "object" && item?.name ? String(item.name).slice(0, 120) : "photo.jpg";
+            const match = typeof rawUrl === "string"
+                ? /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i.exec(rawUrl)
+                : null;
+            if (!match) {
+                return { error: "Поддерживаются только изображения (JPEG, PNG, WEBP)" };
+            }
+            const mimeType = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
+            const imageData = Buffer.from(match[2], "base64");
+            if (!imageData.length) {
+                return { error: "Нельзя прикрепить пустой файл" };
+            }
+            if (imageData.length > 5 * 1024 * 1024) {
+                return { error: "Размер каждого фото не должен превышать 5 МБ" };
+            }
+            result.push({
+                fileName: rawName,
+                mimeType,
+                fileSize: imageData.length,
+                imageData
+            });
+        }
+        return { value: result };
+    }
 
     const statuses = [
         "NEW",
@@ -139,6 +186,28 @@ export default function createRequestsRouter(prisma, auth) {
                 email: true,
                 role: true
             }
+        },
+        attachments: {
+            select: {
+                id: true,
+                fileName: true,
+                mimeType: true,
+                fileSize: true,
+                createdAt: true
+            },
+            orderBy: { id: "asc" }
+        },
+        comments: {
+            orderBy: { createdAt: "asc" },
+            include: {
+                author: {
+                    select: {
+                        id: true,
+                        name: true,
+                        role: true
+                    }
+                }
+            }
         }
     };
 
@@ -147,7 +216,7 @@ export default function createRequestsRouter(prisma, auth) {
 
             const { status, priority, type, search } = req.query;
 
-            const where = requestScope(req.user);
+            const where = requestAccessWhere(req.user);
 
             if (status && status !== "ALL") {
                 if (!statuses.includes(status)) {
@@ -228,7 +297,7 @@ export default function createRequestsRouter(prisma, auth) {
 
                 prisma.request.groupBy({
                     by: ["status"],
-                    where: requestScope(req.user),
+                    where: requestAccessWhere(req.user),
                     _count: { _all: true }
                 })
             ]);
@@ -265,6 +334,37 @@ export default function createRequestsRouter(prisma, auth) {
         }
     });
 
+    router.get("/attachments/:attachmentId", async (req, res) => {
+        try {
+            const attachmentId = parseId(req.params.attachmentId);
+            if (!attachmentId) {
+                return res.status(400).json({ message: "Некорректный ID вложения" });
+            }
+            const attachment = await prisma.requestAttachment.findFirst({
+                where: {
+                    id: attachmentId,
+                    request: requestAccessWhere(req.user)
+                },
+                select: {
+                    fileName: true,
+                    mimeType: true,
+                    fileSize: true,
+                    imageData: true
+                }
+            });
+            if (!attachment) {
+                return res.status(404).json({ message: "Вложение не найдено" });
+            }
+            res.setHeader("Content-Type", attachment.mimeType);
+            res.setHeader("Content-Length", String(attachment.fileSize));
+            res.setHeader("Cache-Control", "private, max-age=86400");
+            return res.send(Buffer.from(attachment.imageData));
+        } catch (error) {
+            console.error("Ошибка получения вложения:", error);
+            return res.status(500).json({ message: "Не удалось загрузить фотографию" });
+        }
+    });
+
     router.get("/:id", async (req, res) => {
         try {
             const id = parseId(req.params.id);
@@ -276,7 +376,7 @@ export default function createRequestsRouter(prisma, auth) {
             }
 
             const request = await prisma.request.findFirst({
-                where: { id, ...requestScope(req.user) },
+                where: { id, ...requestAccessWhere(req.user) },
                 include: includeRequest
             });
 
@@ -296,7 +396,96 @@ export default function createRequestsRouter(prisma, auth) {
         }
     });
 
-    router.post("/", writePortfolio(prisma, auth, async (req, res, db) => {
+    router.post("/", async (req, res, next) => {
+        if (req.user.role === "TENANT") {
+            try {
+                const errors = validateRequestBody({
+                    title: req.body?.title,
+                    description: req.body?.description,
+                    type: req.body?.type,
+                    priority: req.body?.priority
+                });
+                const photoCheck = validatePhotos(req.body?.photos);
+                if (photoCheck.error) errors.push(photoCheck.error);
+                if (errors.length) {
+                    return res.status(400).json({ message: errors.join(". ") });
+                }
+
+                const requestedPropertyId = parseId(req.body?.propertyId);
+                const contractWhere = {
+                    status: "ACTIVE",
+                    tenant: {
+                        OR: [
+                            { userId: req.user.id },
+                            ...(req.user.email ? [{ email: req.user.email }] : [])
+                        ]
+                    },
+                    ...(requestedPropertyId ? { propertyId: requestedPropertyId } : {})
+                };
+                const activeContract = await prisma.contract.findFirst({
+                    where: contractWhere,
+                    orderBy: { id: "desc" },
+                    select: {
+                        id: true,
+                        ownerId: true,
+                        propertyId: true,
+                        tenantId: true
+                    }
+                });
+
+                if (!activeContract) {
+                    return res.status(403).json({
+                        message: "Создавать заявки можно только по объекту с действующим договором аренды"
+                    });
+                }
+
+                const request = await prisma.request.create({
+                    data: {
+                        title: req.body.title.trim(),
+                        description: req.body.description.trim(),
+                        type: req.body.type || "REPAIR",
+                        priority: req.body.priority || "NORMAL",
+                        status: "NEW",
+                        ownerId: activeContract.ownerId,
+                        propertyId: activeContract.propertyId,
+                        tenantId: activeContract.tenantId,
+                        attachments: photoCheck.value && photoCheck.value.length
+                            ? { create: photoCheck.value }
+                            : undefined,
+                        comments: {
+                            create: {
+                                authorId: req.user.id,
+                                kind: "STATUS",
+                                body: "Заявка создана арендатором"
+                            }
+                        }
+                    },
+                    include: includeRequest
+                });
+
+                await prisma.notification.create({
+                    data: {
+                        userId: activeContract.ownerId,
+                        type: "REQUEST",
+                        title: "Новая заявка от арендатора",
+                        body: request.title,
+                        link: "/pages/requests.html"
+                    }
+                }).catch(() => {});
+
+                return res.status(201).json({
+                    message: "Заявка создана",
+                    request
+                });
+            } catch (error) {
+                console.error("Ошибка создания заявки арендатором:", error);
+                return res.status(500).json({
+                    message: "Не удалось создать заявку"
+                });
+            }
+        }
+        return requirePortfolio(req, res, next);
+    }, writePortfolio(prisma, auth, async (req, res, db) => {
         try {
 
             const errors = validateRequestBody(req.body);
@@ -395,7 +584,44 @@ export default function createRequestsRouter(prisma, auth) {
         }
     }));
 
-    router.put("/:id", writePortfolio(prisma, auth, async (req, res, db) => {
+    router.post("/:id/comments", async (req, res) => {
+        try {
+            const id = parseId(req.params.id);
+            if (!id) {
+                return res.status(400).json({ message: "Некорректный ID заявки" });
+            }
+            const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
+            if (!body || body.length > 2000) {
+                return res.status(400).json({ message: "Комментарий должен содержать от 1 до 2000 символов" });
+            }
+            const existing = await prisma.request.findFirst({
+                where: { id, ...requestAccessWhere(req.user) },
+                select: { id: true }
+            });
+            if (!existing) {
+                return res.status(404).json({ message: "Заявка не найдена" });
+            }
+            const comment = await prisma.requestComment.create({
+                data: {
+                    requestId: id,
+                    authorId: req.user.id,
+                    kind: "COMMENT",
+                    body
+                },
+                include: {
+                    author: {
+                        select: { id: true, name: true, role: true }
+                    }
+                }
+            });
+            return res.status(201).json({ comment });
+        } catch (error) {
+            console.error("Ошибка добавления комментария:", error);
+            return res.status(500).json({ message: "Не удалось добавить комментарий" });
+        }
+    });
+
+    router.put("/:id", requirePortfolio, writePortfolio(prisma, auth, async (req, res, db) => {
         try {
             const id = parseId(req.params.id);
 
@@ -525,6 +751,16 @@ export default function createRequestsRouter(prisma, auth) {
             if (data.propertyId && req.body.assignedToId === undefined && existing.assignedToId
                 && !await findAssignee(db, existing.assignedToId, property)) data.assignedToId = null;
 
+            if (data.status && data.status !== existing.status) {
+                data.comments = {
+                    create: {
+                        authorId: req.user.id,
+                        kind: "STATUS",
+                        body: `Статус изменён: ${statusLabels[existing.status] || existing.status} → ${statusLabels[data.status] || data.status}`
+                    }
+                };
+            }
+
             const request = await db.request.update({
                 where: { id },
                 data,
@@ -544,7 +780,7 @@ export default function createRequestsRouter(prisma, auth) {
         }
     }));
 
-    router.delete("/:id", writePortfolio(prisma, auth, async (req, res, db) => {
+    router.delete("/:id", requirePortfolio, writePortfolio(prisma, auth, async (req, res, db) => {
         try {
             const id = parseId(req.params.id);
 

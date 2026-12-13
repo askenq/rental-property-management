@@ -3,28 +3,9 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 async function initializeTenantDashboard() {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-        window.location.href = "/pages/login.html";
-        return;
-    }
-
-    let savedUser = {};
-
-    try {
-        savedUser = JSON.parse(
-            localStorage.getItem("user") || "{}"
-        );
-    } catch {
-        logout();
-        return;
-    }
-
-    if (savedUser.role !== "TENANT") {
-        window.location.href = "/index.html";
-        return;
-    }
+    const auth = typeof initTenantShell === "function" ? initTenantShell("dashboard") : null;
+    const token = auth?.token || localStorage.getItem("token");
+    if (!token) return;
 
     try {
         const response = await fetch("/api/tenant/dashboard", {
@@ -83,10 +64,12 @@ function renderTenantDashboard(data) {
 
     const userName = tenant.fullName || "Арендатор";
 
-    document.getElementById("welcomeName").textContent = userName;
-    document.getElementById("userName").textContent = userName;
-    document.getElementById("userInitials").textContent =
-        getInitials(userName);
+    const welcomeEl = document.getElementById("welcomeName");
+    const userNameEl = document.getElementById("userName");
+    const userInitialsEl = document.getElementById("userInitials");
+    if (welcomeEl) welcomeEl.textContent = userName;
+    if (userNameEl) userNameEl.textContent = userName;
+    if (userInitialsEl) userInitialsEl.textContent = getInitials(userName);
 
     document.getElementById("rentValue").textContent =
         formatMoney(totalRent);
@@ -117,9 +100,16 @@ function renderTenantDashboard(data) {
             ? `Договоров: ${activeContracts.length}`
             : "Нет активных договоров";
 
+    const activeReqEl = document.getElementById("activeRequestsCount");
+    if (activeReqEl) {
+        activeReqEl.textContent = data.activeRequestsCount || 0;
+    }
+
     renderNextPayment(data.nextPayment);
     renderProperties(properties);
     renderContracts(activeContracts);
+    renderRecentRequests(Array.isArray(data.recentRequests) ? data.recentRequests : []);
+    renderRecentMessages(Array.isArray(data.recentMessages) ? data.recentMessages : []);
 }
 
 function renderNextPayment(payment) {
@@ -145,8 +135,8 @@ function renderProperties(properties) {
                 <div class="placeholder-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
                 </div>
-                <strong>Объекты пока не назначены</strong>
-                <p>Владелец недвижимости ещё не закрепил за вами объекты аренды.</p>
+                <strong>За вами пока не закреплён объект недвижимости</strong>
+                <p>После оформления договора аренды здесь появятся характеристики вашей квартиры.</p>
             </div>
         `;
         return;
@@ -286,6 +276,70 @@ function escapeTenantHtml(value) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
+}
+
+function renderRecentRequests(requests) {
+    const container = document.getElementById("tenantRequestsContent");
+    if (!container) return;
+    if (!requests.length) {
+        container.innerHTML = `
+            <div class="tenant-empty">
+                <strong>Заявок пока нет</strong>
+                <p>Если потребуется ремонт или обслуживание, создайте обращение в разделе «Заявки».</p>
+            </div>
+        `;
+        return;
+    }
+    const statusLabels = {
+        NEW: "Новая",
+        IN_PROGRESS: "В работе",
+        WAITING: "Ожидает",
+        COMPLETED: "Выполнена",
+        CANCELLED: "Отменена"
+    };
+    container.innerHTML = `
+        <div class="tenant-record-list">
+            ${requests.map((reqItem) => `
+                <article class="tenant-record-card">
+                    <div class="tenant-detail-row">
+                        <strong>${escapeTenantHtml(reqItem.title)}</strong>
+                        <span>${escapeTenantHtml(statusLabels[reqItem.status] || reqItem.status)}</span>
+                    </div>
+                    <div class="tenant-detail-row">
+                        <span>${escapeTenantHtml(reqItem.property?.name || "Объект")}</span>
+                        <span>${formatDate(reqItem.createdAt)}</span>
+                    </div>
+                </article>
+            `).join("")}
+        </div>
+    `;
+}
+
+function renderRecentMessages(messages) {
+    const container = document.getElementById("tenantMessagesContent");
+    if (!container) return;
+    if (!messages.length) {
+        container.innerHTML = `
+            <div class="tenant-empty">
+                <strong>Сообщений пока нет</strong>
+                <p>Напишите владельцу или управляющему в разделе «Сообщения».</p>
+            </div>
+        `;
+        return;
+    }
+    container.innerHTML = `
+        <div class="tenant-record-list">
+            ${messages.map((msg) => `
+                <article class="tenant-record-card">
+                    <div class="tenant-detail-row">
+                        <strong>${escapeTenantHtml(msg.sender?.name || "Собеседник")}</strong>
+                        <span>${typeof tenantFormatDateTime === "function" ? tenantFormatDateTime(msg.createdAt) : formatDate(msg.createdAt)}</span>
+                    </div>
+                    <p style="margin:6px 0 0;color:var(--text-secondary);font-size:13px;">${escapeTenantHtml(msg.content || "")}</p>
+                </article>
+            `).join("")}
+        </div>
+    `;
 }
 
 function showTenantMessage(message, isError = false) {

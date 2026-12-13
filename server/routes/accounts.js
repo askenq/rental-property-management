@@ -3,7 +3,7 @@ import { Router } from "express";
 import { accountSelect, publicAccount } from "../auth.js";
 import { rateKey } from "../rate-limit.js";
 
-const roles = new Set(["OWNER", "MANAGER", "TENANT"]);
+const roles = new Set(["OWNER", "MANAGER"]);
 const windowMs = 10 * 60 * 1000;
 const loginWindowMs = 15 * 60 * 1000;
 const dummyHash = bcrypt.hashSync("unused-account-password", 10);

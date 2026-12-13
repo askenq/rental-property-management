@@ -14,7 +14,7 @@ const MessagesApp = {
 };
 
 const MESSAGES_API = "/api/messages";
-const MESSAGE_REFRESH_INTERVAL = 5000;
+const MESSAGE_REFRESH_INTERVAL = 2500;
 
 async function initMessages() {
     if (!localStorage.getItem("token")) {
@@ -288,7 +288,7 @@ function renderConversations() {
 
         return `
             <button
-                class="conversation-item ${active ? "active" : ""}"
+                class="conversation-item ${active ? "active" : ""} ${Number(conversation.unreadCount) > 0 ? "has-unread" : ""}"
                 type="button"
                 data-conversation-id="${id}"
                 aria-current="${active ? "true" : "false"}"
@@ -303,8 +303,9 @@ function renderConversations() {
                             ${escapeMessageHtml(name)}
                         </span>
 
-                        <span class="conversation-item-time">
+                        <span class="conversation-item-time" style="display:inline-flex;align-items:center;gap:6px;">
                             ${lastMessage ? formatMessageTime(lastMessage.createdAt) : ""}
+                            ${Number(conversation.unreadCount) > 0 ? `<span class="conversation-unread-badge">${Number(conversation.unreadCount)}</span>` : ""}
                         </span>
                     </span>
 
@@ -388,7 +389,7 @@ function showEmptyChat() {
     }
 }
 
-async function loadConversationMessages(conversationId) {
+async function loadConversationMessages(conversationId, isPoll = false) {
     if (MessagesApp.loadingMessages) return;
 
     MessagesApp.loadingMessages = true;
@@ -396,8 +397,11 @@ async function loadConversationMessages(conversationId) {
     const requestVersion = ++MessagesApp.messageRequestVersion;
 
     try {
+        const afterParam = isPoll && MessagesApp.lastMessageId
+            ? `?afterId=${Number(MessagesApp.lastMessageId)}`
+            : "";
         const data = await messagesRequest(
-            `/conversations/${Number(conversationId)}`
+            `/conversations/${Number(conversationId)}${afterParam}`
         );
 
         if (
@@ -407,14 +411,104 @@ async function loadConversationMessages(conversationId) {
             return;
         }
 
-        const messages = Array.isArray(data.messages) ? data.messages : [];
+        if (Array.isArray(data.participants)) {
+            MessagesApp.activeParticipants = data.participants;
+            updateReadReceiptsInDom(data.participants);
+        }
 
-        renderMessages(messages);
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+        if (isPoll && afterParam) {
+            if (messages.length > 0) {
+                appendNewMessages(messages);
+            }
+        } else {
+            renderMessages(messages);
+        }
     } catch (error) {
-        showMessagesNotice(error.message || "Не удалось загрузить сообщения", "error");
+        if (!isPoll) {
+            showMessagesNotice(error.message || "Не удалось загрузить сообщения", "error");
+        }
     } finally {
         MessagesApp.loadingMessages = false;
     }
+}
+
+function updateReadReceiptsInDom(participants) {
+    const others = (participants || []).filter(p => Number(p.userId || p.id) !== getCurrentUserId());
+    document.querySelectorAll("#chatMessages .message-row.own .message-read-status").forEach(el => {
+        const created = el.getAttribute("data-created");
+        if (!created) return;
+        const isRead = others.some(p => p.lastReadAt && new Date(p.lastReadAt) >= new Date(created));
+        el.textContent = isRead ? "✓✓" : "✓";
+        el.title = isRead ? "Прочитано" : "Отправлено";
+    });
+}
+
+function appendNewMessages(newMessages) {
+    const container = document.getElementById("chatMessages");
+    if (!container || !newMessages.length) return;
+    const wasNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
+    const emptyEl = container.querySelector(".chat-no-messages");
+    if (emptyEl) emptyEl.remove();
+
+    const html = newMessages.map(m => buildMessageHtml(m, null)).join("");
+    container.insertAdjacentHTML("beforeend", html);
+    MessagesApp.lastMessageId = newMessages[newMessages.length - 1]?.id ?? MessagesApp.lastMessageId;
+
+    if (wasNearBottom) {
+        container.scrollTop = container.scrollHeight;
+    }
+
+    if (!document.hidden && MessagesApp.currentConversationId) {
+        const hasIncoming = newMessages.some(m => Number(m.senderId || m.sender?.id) !== getCurrentUserId());
+        if (hasIncoming) {
+            markConversationRead(MessagesApp.currentConversationId);
+        }
+    }
+}
+
+function buildMessageHtml(message, previousMessage) {
+    const own = Number(message.senderId) === getCurrentUserId() ||
+        Number(message.sender?.id) === getCurrentUserId();
+
+    const currentDate = new Date(message.createdAt);
+    const previousDate = previousMessage
+        ? new Date(previousMessage.createdAt)
+        : null;
+
+    const newDay = !previousDate ||
+        currentDate.toDateString() !== previousDate.toDateString();
+
+    const dateDivider = newDay
+        ? `
+            <div class="chat-date-divider">
+                <span>${escapeMessageHtml(formatMessageDate(message.createdAt))}</span>
+            </div>
+        `
+        : "";
+
+    const isDeleted = Boolean(message.deletedAt);
+    const bubbleText = isDeleted
+        ? `<em style="opacity:0.65;">Сообщение удалено</em>`
+        : escapeMessageHtml(message.content || "");
+
+    const others = (MessagesApp.activeParticipants || []).filter(p => Number(p.userId || p.id) !== getCurrentUserId());
+    const isRead = Boolean(message.isRead) || others.some(p => p.lastReadAt && new Date(p.lastReadAt) >= new Date(message.createdAt));
+
+    return `
+        ${dateDivider}
+        <article class="message-row ${own ? "own" : ""}" data-msg-id="${message.id}">
+            ${own ? "" : `<div class="message-author">${escapeMessageHtml(message.sender?.name || "Участник")}</div>`}
+            <div class="message-bubble-wrap" style="display:flex;align-items:center;gap:6px;">
+                ${own && !isDeleted ? `<button type="button" class="msg-delete-btn" data-msg-id="${message.id}" title="Удалить сообщение" style="background:none;border:none;color:var(--text-muted,#a1a1aa);cursor:pointer;font-size:14px;opacity:0.5;padding:2px 4px;">×</button>` : ""}
+                <div class="message-bubble">${bubbleText}</div>
+            </div>
+            <time class="message-time" datetime="${escapeMessageHtml(message.createdAt || "")}">
+                ${formatMessageTime(message.createdAt)}
+                ${own ? `<span class="message-read-status" data-created="${escapeMessageHtml(message.createdAt || "")}" title="${isRead ? "Прочитано" : "Отправлено"}" style="margin-left:4px;opacity:0.85;">${isRead ? "✓✓" : "✓"}</span>` : ""}
+            </time>
+        </article>
+    `;
 }
 
 function renderMessages(messages) {
@@ -436,47 +530,7 @@ function renderMessages(messages) {
         return;
     }
 
-    container.innerHTML = messages.map((message, index) => {
-        const own = Number(message.senderId) === getCurrentUserId() ||
-            Number(message.sender?.id) === getCurrentUserId();
-
-        const previousMessage = messages[index - 1];
-
-        const currentDate = new Date(message.createdAt);
-        const previousDate = previousMessage
-            ? new Date(previousMessage.createdAt)
-            : null;
-
-        const newDay = !previousDate ||
-            currentDate.toDateString() !== previousDate.toDateString();
-
-        const dateDivider = newDay
-            ? `
-                <div class="chat-date-divider">
-                    <span>${escapeMessageHtml(formatMessageDate(message.createdAt))}</span>
-                </div>
-            `
-            : "";
-
-        return `
-            ${dateDivider}
-
-            <article class="message-row ${own ? "own" : ""}">
-                ${
-                    own
-                        ? ""
-                        : `<div class="message-author">${escapeMessageHtml(message.sender?.name || "Участник")}</div>`
-                }
-
-                <div class="message-bubble">${escapeMessageHtml(message.content || "")}</div>
-
-                <time
-                    class="message-time"
-                    datetime="${escapeMessageHtml(message.createdAt || "")}"
-                >${formatMessageTime(message.createdAt)}</time>
-            </article>
-        `;
-    }).join("");
+    container.innerHTML = messages.map((message, index) => buildMessageHtml(message, messages[index - 1])).join("");
 
     const lastMessage = messages[messages.length - 1];
 
@@ -709,9 +763,27 @@ function startMessageRefresh() {
         await loadConversations();
 
         if (MessagesApp.currentConversationId !== null) {
-            await loadConversationMessages(MessagesApp.currentConversationId);
+            await loadConversationMessages(MessagesApp.currentConversationId, true);
         }
     }, MESSAGE_REFRESH_INTERVAL);
+
+    document.getElementById("chatMessages")?.addEventListener("click", async (e) => {
+        const btn = e.target.closest(".msg-delete-btn");
+        if (!btn) return;
+        const msgId = Number(btn.getAttribute("data-msg-id"));
+        if (!msgId || !confirm("Удалить сообщение?")) return;
+        try {
+            await messagesRequest(`/messages/${msgId}`, { method: "DELETE" });
+            const row = btn.closest(".message-row");
+            if (row) {
+                const bubble = row.querySelector(".message-bubble");
+                if (bubble) bubble.innerHTML = `<em style="opacity:0.65;">Сообщение удалено</em>`;
+                btn.remove();
+            }
+        } catch (err) {
+            showMessagesNotice(err.message || "Не удалось удалить сообщение", "error");
+        }
+    });
 
     document.addEventListener("visibilitychange", async () => {
         if (

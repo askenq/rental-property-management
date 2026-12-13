@@ -88,8 +88,10 @@ model User {
 
   requests         Request[] @relation("RequestOwner")
   assignedRequests Request[] @relation("RequestAssignee")
+  requestComments  RequestComment[] @relation("RequestCommentAuthor")
 
   sentMessages     Message[] @relation("MessageSender")
+  notifications    Notification[]
   conversations   ConversationParticipant[]
   tenantProfiles Tenant[] @relation("TenantAccount")
   rentalWallet RentalWallet?
@@ -382,6 +384,10 @@ model Request {
   assignedToId Int?
   assignedTo   User?          @relation("RequestAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
 
+  photos       Json?
+  comments     RequestComment[]
+  attachments  RequestAttachment[]
+
   @@index([ownerId])
   @@index([propertyId])
   @@index([tenantId])
@@ -389,6 +395,33 @@ model Request {
   @@index([status])
   @@index([priority])
   @@index([createdAt])
+}
+
+model RequestAttachment {
+  id        Int      @id @default(autoincrement())
+  requestId Int
+  fileName  String
+  mimeType  String
+  fileSize  Int
+  imageData Bytes
+  createdAt DateTime @default(now())
+
+  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+}
+
+model RequestComment {
+  id        Int      @id @default(autoincrement())
+  requestId Int
+  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  authorId  Int?
+  author    User?    @relation("RequestCommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  kind      String   @default("COMMENT")
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([requestId, createdAt])
 }
 
 enum MessageType {
@@ -430,12 +463,31 @@ model Message {
   type           MessageType @default(TEXT)
   createdAt      DateTime    @default(now())
   editedAt       DateTime?
+  deletedAt      DateTime?
 
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender         User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
 
   @@index([conversationId, createdAt])
   @@index([senderId])
+}
+
+model Notification {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  type           String   @default("MESSAGE")
+  title          String
+  body           String?
+  link           String?
+  conversationId Int?
+  messageId      Int?
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, messageId])
+  @@index([userId, isRead, createdAt])
 }
 
 model LockDevice {

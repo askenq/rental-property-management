@@ -191,3 +191,63 @@ export async function renderRentalPdf(id, listing, tenantName, sample = null) {
         pdf.end();
     });
 }
+
+export async function renderContractPdf(contract) {
+    const PDFDocument = await loadPDFDocument();
+    return new Promise((resolve, reject) => {
+        const { regular, bold } = timesFonts();
+        const number = contract.number || String(contract.id);
+        const pdf = new PDFDocument({
+            size: "A4",
+            margin,
+            info: { Title: `Договор аренды № ${number}`, Creator: "Rental Manager" }
+        });
+        const chunks = [];
+        pdf.on("data", (chunk) => chunks.push(chunk));
+        pdf.on("end", () => resolve(Buffer.concat(chunks)));
+        pdf.on("error", reject);
+
+        const statusLabels = {
+            ACTIVE: "Активный",
+            DRAFT: "Черновик",
+            FINISHED: "Завершён",
+            EXPIRED: "Истёк",
+            CANCELLED: "Расторгнут",
+            TERMINATED: "Расторгнут"
+        };
+
+        pdf.font(bold).fontSize(16).fillColor(ink)
+            .text(`ДОГОВОР АРЕНДЫ № ${number}`, { align: "center" });
+        pdf.moveDown(0.5);
+        pdf.font(regular).fontSize(10.5).fillColor(muted)
+            .text(`Статус: ${statusLabels[contract.status] || contract.status}`, { align: "center" });
+        pdf.moveDown(1.2);
+
+        const rows = [
+            ["Объект недвижимости", contract.property?.name || "—"],
+            ["Адрес объекта", contract.property?.address || "—"],
+            ["Арендодатель", contract.owner?.name || "—"],
+            ["Арендатор", contract.tenant?.fullName || "—"],
+            ["Дата начала", contract.startDate ? calendar.format(new Date(contract.startDate)) : "—"],
+            ["Дата окончания", contract.endDate ? calendar.format(new Date(contract.endDate)) : "—"],
+            ["Ежемесячная плата", `${money.format(Number(contract.rent || 0))} руб.`],
+            ["Периодичность оплаты", `Ежемесячно, ${contract.paymentDay || 1}-го числа`],
+            ["Обеспечительный депозит", contract.deposit != null ? `${money.format(Number(contract.deposit))} руб.` : "Не предусмотрен"]
+        ];
+
+        for (const [label, value] of rows) {
+            pdf.font(bold).fontSize(10.5).fillColor(ink).text(`${label}: `, { continued: true });
+            pdf.font(regular).fillColor(muted).text(String(value));
+            pdf.moveDown(0.35);
+        }
+
+        if (contract.notes) {
+            pdf.moveDown(0.6);
+            pdf.font(bold).fontSize(11).fillColor(ink).text("Условия аренды и примечания:");
+            pdf.moveDown(0.25);
+            pdf.font(regular).fontSize(10.5).fillColor(muted).text(String(contract.notes));
+        }
+
+        pdf.end();
+    });
+}

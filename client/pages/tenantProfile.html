@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rental Manager — Мой профиль</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <meta name="theme-color" content="#0C0D0E">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/sidebar.css">
+    <link rel="stylesheet" href="../css/linear-vars.css">
+    <link rel="stylesheet" href="../css/linear-overrides.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/tenantDashboard.css">
+    <link rel="stylesheet" href="../css/ui.css">
+    <script src="../js/config.js"></script>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar"></aside>
+
+    <main class="main-content">
+        <header class="dashboard-header">
+            <div class="dashboard-header-copy">
+                <div class="eyebrow">УЧЁТНАЯ ЗАПИСЬ</div>
+                <h1>Мой профиль<span class="title-dot">.</span></h1>
+                <p>Персональные и контактные данные вашей учётной записи.</p>
+            </div>
+        </header>
+
+        <div class="tenant-message" id="tenantMessage" hidden></div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start;">
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Контактная информация</h2>
+                    <p>Обновите ФИО, телефон или электронную почту</p>
+                </div>
+            </div>
+
+            <form id="profileForm" style="display:flex;flex-direction:column;gap:16px;">
+                <div class="form-group">
+                    <label for="profileName">ФИО *</label>
+                    <input type="text" id="profileName" required minlength="2" maxlength="180" placeholder="Иванов Иван Иванович">
+                </div>
+
+                <div class="form-group">
+                    <label for="profileEmail">Электронная почта *</label>
+                    <input type="email" id="profileEmail" required maxlength="254" placeholder="tenant@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="profilePhone">Телефон</label>
+                    <input type="tel" id="profilePhone" maxlength="40" placeholder="+7 (999) 123-45-67">
+                </div>
+
+                <div class="tenant-detail-row" style="margin-top:4px;">
+                    <span>Роль в системе</span>
+                    <strong>Арендатор</strong>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;">
+                    <button type="submit" class="primary-button" id="saveProfileBtn">Сохранить изменения</button>
+                    <button type="button" class="outline-button" id="profileLogoutBtn">Выйти из аккаунта</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <h2>Безопасность и пароль</h2>
+                    <p>Смена пароля для входа в личный кабинет</p>
+                </div>
+            </div>
+            <form id="changePasswordForm" class="profile-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group">
+                    <label for="currentPassword">Текущий пароль *</label>
+                    <input type="password" id="currentPassword" required autocomplete="current-password">
+                </div>
+                <div class="form-group">
+                    <label for="newPassword">Новый пароль *</label>
+                    <input type="password" id="newPassword" minlength="6" required autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword">Подтвердите новый пароль *</label>
+                    <input type="password" id="confirmPassword" minlength="6" required autocomplete="new-password">
+                </div>
+                <div style="margin-top:8px;">
+                    <button type="submit" class="primary-button" id="changePasswordBtn">Изменить пароль</button>
+                </div>
+            </form>
+        </section>
+        </div>
+    </main>
+</div>
+
+<script src="../js/common.js"></script>
+<script src="../js/tenantShell.js"></script>
+<script src="../js/tenantProfile.js"></script>
+</body>
+</html>

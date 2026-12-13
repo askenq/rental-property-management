@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rental Manager — Заявки на обслуживание</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <meta name="theme-color" content="#0C0D0E">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/sidebar.css">
+    <link rel="stylesheet" href="../css/linear-vars.css">
+    <link rel="stylesheet" href="../css/linear-overrides.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/tenantDashboard.css">
+    <link rel="stylesheet" href="../css/requests.css">
+    <link rel="stylesheet" href="../css/ui.css">
+    <script src="../js/config.js"></script>
+    <style>
+        #createRequestModal.modal-overlay,
+        #detailRequestModal.modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1200;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(6px);
+            justify-content: flex-end;
+            align-items: stretch;
+        }
+        #createRequestModal > .modal,
+        #detailRequestModal > .modal {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: min(460px, 100vw);
+            max-width: 100vw;
+            height: 100%;
+            max-height: 100vh;
+            overflow-y: auto;
+            background: var(--bg-surface, #141619);
+            border-left: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+            padding: 28px 24px;
+            border-radius: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+        #createRequestModal .modal-header,
+        #detailRequestModal .modal-header {
+            width: 100%;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            background: transparent;
+            border: none;
+            padding: 0;
+        }
+        #createRequestModal .modal-close,
+        #detailRequestModal .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #a1a1aa;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        #createRequestModal form,
+        #detailRequestModal form {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        #createRequestModal .form-group,
+        #detailRequestModal .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+        }
+        #createRequestModal input,
+        #createRequestModal select,
+        #createRequestModal textarea,
+        #detailRequestModal input,
+        #detailRequestModal select,
+        #detailRequestModal textarea {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        #createRequestModal .modal-actions,
+        #detailRequestModal .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        html[data-theme="light"] #createRequestModal > .modal,
+        html[data-theme="light"] #detailRequestModal > .modal {
+            background: #ffffff;
+            border-left-color: rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar"></aside>
+
+    <main class="main-content">
+        <header class="dashboard-header">
+            <div class="dashboard-header-copy">
+                <div class="eyebrow">СЕРВИСНАЯ СЛУЖБА</div>
+                <h1>Заявки на обслуживание<span class="title-dot">.</span></h1>
+                <p>Обращения по ремонту, эксплуатации и сервисным вопросам вашей квартиры.</p>
+            </div>
+            <div class="dashboard-header-actions">
+                <button type="button" class="primary-button" id="newRequestBtn">+ Создать заявку</button>
+            </div>
+        </header>
+
+        <div class="tenant-message" id="tenantMessage" hidden></div>
+
+        <section class="request-stats">
+            <div class="request-stat-card">
+                <div class="request-stat-top"><span>Всего заявок</span></div>
+                <strong id="reqStatTotal">0</strong>
+                <small>Все ваши обращения</small>
+            </div>
+            <div class="request-stat-card">
+                <div class="request-stat-top"><span>Новые</span></div>
+                <strong id="reqStatNew">0</strong>
+                <small>Ожидают рассмотрения</small>
+            </div>
+            <div class="request-stat-card">
+                <div class="request-stat-top"><span>В работе</span></div>
+                <strong id="reqStatProgress">0</strong>
+                <small>Выполняются сейчас</small>
+            </div>
+            <div class="request-stat-card">
+                <div class="request-stat-top"><span>Выполнены</span></div>
+                <strong id="reqStatCompleted">0</strong>
+                <small>Завершённые заявки</small>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="requests-filters" style="margin-bottom:16px;">
+                <label class="request-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="search" id="reqSearch" placeholder="Поиск по теме или описанию...">
+                </label>
+                <select id="reqStatusFilter" aria-label="Фильтр по статусу">
+                    <option value="ALL">Все статусы</option>
+                    <option value="NEW">Новая</option>
+                    <option value="IN_PROGRESS">В работе</option>
+                    <option value="COMPLETED">Выполнена</option>
+                    <option value="CANCELLED">Отменена</option>
+                </select>
+            </div>
+
+            <div id="tenantRequestsList" class="requests-list">
+                <div class="empty-state">Загрузка заявок...</div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div class="modal-overlay hidden" id="createRequestModal" hidden>
+    <div class="modal" style="max-width:560px;width:92%;">
+        <div class="modal-header">
+            <div>
+                <h2>Новая заявка на обслуживание</h2>
+                <p>Опишите проблему и при необходимости приложите фотографии</p>
+            </div>
+            <button type="button" class="modal-close" id="closeCreateReqBtn" aria-label="Закрыть">×</button>
+        </div>
+        <form id="createRequestForm" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="form-group">
+                <label for="reqProperty">Объект недвижимости *</label>
+                <select id="reqProperty" required></select>
+            </div>
+            <div class="form-group">
+                <label for="reqTitle">Тема обращения *</label>
+                <input type="text" id="reqTitle" required minlength="3" maxlength="200" placeholder="Например: Протекает кран на кухне">
+            </div>
+            <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div class="form-group">
+                    <label for="reqType">Категория</label>
+                    <select id="reqType">
+                        <option value="REPAIR">Ремонт</option>
+                        <option value="PLUMBING">Сантехника</option>
+                        <option value="ELECTRICITY">Электрика</option>
+                        <option value="HEATING">Отопление</option>
+                        <option value="CLEANING">Уборка</option>
+                        <option value="OTHER">Другое</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="reqPriority">Приоритет</label>
+                    <select id="reqPriority">
+                        <option value="LOW">Низкий</option>
+                        <option value="NORMAL" selected>Обычный</option>
+                        <option value="HIGH">Высокий</option>
+                        <option value="URGENT">Срочный</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="reqDescription">Описание проблемы *</label>
+                <textarea id="reqDescription" rows="4" required minlength="3" maxlength="10000" placeholder="Опишите неисправность, удобное время визита мастера и детали..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="reqPhotos">Фотографии неисправности (до 4 фото, JPEG/PNG/WEBP)</label>
+                <input type="file" id="reqPhotos" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                <div id="reqPhotosPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+                <button type="button" class="outline-button" id="cancelCreateReqBtn">Отмена</button>
+                <button type="submit" class="primary-button" id="submitCreateReqBtn">Отправить заявку</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay hidden" id="detailRequestModal" hidden>
+    <div class="modal" style="max-width:640px;width:94%;max-height:90vh;overflow-y:auto;">
+        <div class="modal-header">
+            <div>
+                <h2 id="detailReqTitle">Заявка</h2>
+                <p id="detailReqMeta"></p>
+            </div>
+            <button type="button" class="modal-close" id="closeDetailReqBtn" aria-label="Закрыть">×</button>
+        </div>
+        <div id="detailReqBody" style="display:flex;flex-direction:column;gap:14px;"></div>
+        <form id="detailCommentForm" style="display:flex;gap:10px;margin-top:16px;">
+            <input type="text" id="detailCommentInput" placeholder="Добавить комментарий к заявке..." maxlength="2000" required style="flex:1;">
+            <button type="submit" class="primary-button" id="submitCommentBtn">Отправить</button>
+        </form>
+    </div>
+</div>
+
+<script src="../js/common.js"></script>
+<script src="../js/tenantShell.js"></script>
+<script src="../js/tenantRequests.js"></script>
+</body>
+</html>
