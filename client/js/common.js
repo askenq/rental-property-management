@@ -592,6 +592,13 @@ function setSidebarCollapsed(collapsed) {
 }
 
 function setupShellInteractions() {
+    if (!document.getElementById("rmMobileCssLink")) {
+        const link = document.createElement("link");
+        link.id = "rmMobileCssLink";
+        link.rel = "stylesheet";
+        link.href = appUrl("css/mobile.css");
+        document.head.appendChild(link);
+    }
     if (localStorage.getItem("rm_sidebar_collapsed") === "1") {
         document.documentElement.classList.add("sidebar-collapsed");
         document.body.classList.add("sidebar-collapsed");

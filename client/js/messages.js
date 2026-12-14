@@ -325,6 +325,21 @@ function renderConversations() {
 }
 
 async function openConversation(conversationId) {
+    const layout = document.querySelector(".messenger-layout");
+    if (layout) layout.classList.add("rm-chat-active");
+    const chatPerson = document.querySelector(".chat-header .chat-person");
+    if (chatPerson && !document.getElementById("rmChatBackBtn")) {
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.id = "rmChatBackBtn";
+        backBtn.className = "rm-chat-back-btn";
+        backBtn.style.display = "none";
+        backBtn.textContent = "← Диалоги";
+        backBtn.addEventListener("click", () => {
+            document.querySelector(".messenger-layout")?.classList.remove("rm-chat-active");
+        });
+        chatPerson.insertBefore(backBtn, chatPerson.firstChild);
+    }
     const conversation = MessagesApp.conversations.find(
         (item) => Number(item.id) === Number(conversationId)
     );

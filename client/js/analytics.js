@@ -235,10 +235,11 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const width = 760;
-        const height = 300;
-        const left = 68;
-        const right = 18;
+        const isMobile = window.innerWidth <= 768;
+        const width = isMobile ? Math.max(Math.round(container.clientWidth || 340), 280) : 760;
+        const height = isMobile ? 320 : 300;
+        const left = isMobile ? 48 : 68;
+        const right = isMobile ? 10 : 18;
         const top = 24;
         const bottom = 45;
         const plotWidth = width - left - right;

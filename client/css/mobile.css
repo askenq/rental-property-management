@@ -1,0 +1,537 @@
+@media (max-width: 1024px) {
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
+    .rm-mobile-menu-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+    }
+
+    .sidebar {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 272px !important;
+        max-width: 84vw !important;
+        z-index: 1400 !important;
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+
+    body.sidebar-mobile-open .sidebar {
+        transform: translateX(0);
+    }
+
+    .rm-sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1350;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(3px);
+    }
+
+    body.sidebar-mobile-open .rm-sidebar-backdrop {
+        display: block;
+    }
+
+    .rm-main-wrap,
+    .rm-main,
+    .app,
+    .app-layout,
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    .messenger-layout {
+        grid-template-columns: 280px minmax(0, 1fr) !important;
+    }
+
+    .chat-details {
+        display: none !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .rm-topbar {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 900 !important;
+        padding: 0 12px !important;
+        height: 56px !important;
+        gap: 8px;
+    }
+
+    .rm-topbar-left {
+        min-width: 0;
+        flex: 1;
+        gap: 8px;
+    }
+
+    .rm-breadcrumb {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    .rm-topbar-right {
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .rm-topbar-username {
+        display: none !important;
+    }
+
+    .main-content {
+        padding: 16px 12px calc(24px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .dashboard-header,
+    .page-header,
+    .welcome-banner,
+    .section-header,
+    .panel-head,
+    .panel-header,
+    .panel-toolbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        gap: 12px !important;
+    }
+
+    .panel-head > *,
+    .panel-header > *,
+    .panel-toolbar > * {
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+    }
+
+    .dashboard-header-actions,
+    .header-actions {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .dashboard-header-actions > *,
+    .header-actions > * {
+        flex: 1 1 auto;
+        min-height: 40px;
+    }
+
+    .stats-grid,
+    .dashboard-grid,
+    .analytics-grid,
+    .properties-grid,
+    .tenant-stats-grid,
+    .quick-actions-grid,
+    .requests-stats-grid,
+    .contracts-stats,
+    .payments-stats,
+    .tenants-stats,
+    .form-grid,
+    .request-form-grid,
+    .contract-form-grid,
+    .property-form-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+    }
+
+    .property-card,
+    .tenant-card,
+    .contract-card,
+    .payment-card,
+    .request-card,
+    .panel,
+    .panel-card {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow-wrap: anywhere;
+    }
+
+    .tenant-card,
+    .contract-card,
+    .request-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+        padding: 14px !important;
+    }
+
+    .tenant-card-actions,
+    .contract-card-actions,
+    .request-card-actions,
+    .property-card-actions {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start !important;
+        gap: 8px;
+    }
+
+    .filters-bar,
+    .controls-bar,
+    .toolbar,
+    .property-filters,
+    .filters,
+    .requests-filters,
+    .contracts-filters,
+    .payments-filters,
+    .tenants-filters,
+    .properties-filters {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        height: auto !important;
+        max-width: 100% !important;
+    }
+
+    .filters-bar > *,
+    .controls-bar > *,
+    .toolbar > *,
+    .property-filters > *,
+    .filters > *,
+    .requests-filters > *,
+    .contracts-filters > *,
+    .payments-filters > *,
+    .tenants-filters > *,
+    .properties-filters > * {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        flex: 0 0 auto !important;
+        box-sizing: border-box !important;
+    }
+
+    .filters-bar select,
+    .filters select,
+    .requests-filters select,
+    .payments-filters select,
+    .property-filters select,
+    .contracts-filters select,
+    .filters input[type="date"],
+    .payments-filters input[type="date"] {
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    .search-wrapper,
+    .search-box,
+    .search-field,
+    .search-input-wrap,
+    .tenant-search,
+    .request-search,
+    .payment-search,
+    .property-search,
+    .contract-search,
+    .payments-search,
+    .conversation-search {
+        flex: 0 0 auto !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        max-height: 44px !important;
+        width: 100% !important;
+        max-width: none !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    .contracts-search {
+        position: relative !important;
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        height: 44px !important;
+        box-sizing: border-box !important;
+    }
+
+    .contracts-search .search-icon {
+        position: absolute !important;
+        left: 14px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        width: 18px !important;
+        height: 18px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .contracts-search .search-icon svg {
+        width: 18px !important;
+        height: 18px !important;
+        display: block !important;
+    }
+
+    .contracts-search input {
+        width: 100% !important;
+        height: 44px !important;
+        padding-left: 40px !important;
+        box-sizing: border-box !important;
+        font-size: 15px !important;
+    }
+
+    .search-wrapper input,
+    .search-box input,
+    .request-search input,
+    .contracts-search input,
+    .payments-search input,
+    .conversation-search input {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 100% !important;
+        font-size: 15px !important;
+    }
+
+    .tenant-card-info,
+    .tenant-card-meta,
+    .property-card-body,
+    .contract-card-main,
+    .request-card-main {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow-wrap: anywhere !important;
+    }
+
+    .table-container,
+    .table-wrapper,
+    .table-wrap,
+    .table-scroll,
+    .payments-table-wrap,
+    .payments-table-wrapper,
+    .analytics-table-wrap,
+    .data-table-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        display: block;
+    }
+
+    .analytics-panel,
+    .analytics-grid > * {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .analytics-table-wrap .analytics-table {
+        min-width: 620px;
+    }
+
+    .panel,
+    .panel-card {
+        overflow-x: auto;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .modal-overlay,
+    .request-modal-overlay {
+        padding: 0 !important;
+        align-items: stretch !important;
+        justify-content: flex-end !important;
+    }
+
+    .modal-overlay > .modal,
+    .modal-overlay > .modal-card,
+    .modal-overlay > .conversation-modal,
+    .request-modal-overlay > .request-modal,
+    #ownerRequestDetailModal > .rm-owner-detail-panel {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+        border-left: none !important;
+        padding: 20px 16px calc(20px + env(safe-area-inset-bottom)) !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .modal input,
+    .modal select,
+    .modal textarea,
+    .modal-card input,
+    .modal-card select,
+    .modal-card textarea,
+    .request-modal input,
+    .request-modal select,
+    .request-modal textarea,
+    .conversation-modal input,
+    .conversation-modal select,
+    .conversation-modal textarea {
+        font-size: 16px !important;
+        max-width: 100% !important;
+    }
+
+    .modal-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .modal-actions > button {
+        flex: 1 1 120px;
+        min-height: 44px;
+    }
+
+    .messenger-layout {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+
+    .messenger-layout .conversation-sidebar {
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        border-right: none !important;
+    }
+
+    .messenger-layout .conversation-list {
+        max-height: none !important;
+        overflow-y: visible !important;
+    }
+
+    .messenger-layout.rm-chat-active {
+        height: calc(100dvh - 140px) !important;
+        min-height: 460px !important;
+    }
+
+    #revenueChart,
+    .chart-box,
+    .chart-container,
+    .analytics-chart-wrap,
+    .revenue-chart-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #revenueChart svg,
+    .chart-box canvas,
+    .chart-container canvas,
+    .analytics-chart-wrap canvas,
+    .revenue-chart-wrap canvas {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        display: block !important;
+    }
+
+    .messenger-layout .chat-panel {
+        display: none !important;
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .messenger-layout.rm-chat-active .conversation-sidebar {
+        display: none !important;
+    }
+
+    .messenger-layout.rm-chat-active .chat-panel {
+        display: flex !important;
+        flex-direction: column;
+    }
+
+    .rm-chat-back-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: transparent;
+        color: inherit;
+        font-size: 13px;
+        cursor: pointer;
+        margin-right: 8px;
+        flex-shrink: 0;
+    }
+
+    html[data-theme="light"] .rm-chat-back-btn {
+        border-color: rgba(0, 0, 0, 0.14);
+    }
+
+    .message-bubble {
+        max-width: 85vw !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .chat-composer {
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .composer-footer span {
+        display: none;
+    }
+
+    .ln-hero-grid,
+    .ln-bento,
+    .ln-benefits-grid,
+    .ln-footer-inner {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .ln-nav-links {
+        display: none !important;
+    }
+
+    .ln-hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .auth-wrap {
+        padding: 16px 12px !important;
+    }
+
+    .auth-card {
+        padding: 22px 16px !important;
+    }
+
+    .auth-top {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .rm-notif-dropdown {
+        position: fixed !important;
+        left: 12px !important;
+        right: 12px !important;
+        top: 62px !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+}
