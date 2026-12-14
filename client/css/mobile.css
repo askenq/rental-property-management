@@ -28,8 +28,7 @@
         z-index: 1400 !important;
         transform: translateX(-105%);
         transition: transform 0.22s ease;
-        overflow-y: auto !important;
-        -webkit-overflow-scrolling: touch;
+        overflow: hidden !important;
         padding: 14px 12px calc(16px + env(safe-area-inset-bottom)) !important;
         box-sizing: border-box !important;
     }
@@ -40,8 +39,12 @@
     }
 
     .sidebar .sidebar-nav {
-        flex: 0 0 auto !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
         gap: 2px !important;
+        padding-bottom: 8px !important;
     }
 
     .sidebar .nav-link,
@@ -51,7 +54,7 @@
     }
 
     .sidebar .rm-sidebar-ad {
-        margin: auto 4px 10px !important;
+        margin: 16px 4px 10px !important;
         border-radius: 12px !important;
         max-height: none !important;
         flex-shrink: 0 !important;
