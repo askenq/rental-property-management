@@ -326,13 +326,13 @@ function buildUnifiedSidebar(sidebar) {
                     </a>
                 `;
             }).join("")}
+            <div class="rm-sidebar-ad">
+                <a href="https://foodflow.lermak.duckdns.org" target="_blank" rel="noopener noreferrer" style="display:block;">
+                    <img src="${appUrl("assets/foodflow-ad.jpg")}" alt="FoodFlow" loading="lazy">
+                </a>
+            </div>
         </nav>
 
-        <div class="rm-sidebar-ad">
-            <a href="https://foodflow.lermak.duckdns.org" target="_blank" rel="noopener noreferrer" style="display:block;">
-                <img src="${appUrl("assets/foodflow-ad.jpg")}" alt="FoodFlow" loading="lazy">
-            </a>
-        </div>
         <div class="sidebar-bottom">
             <div class="sidebar-user-card">
                 <span class="sidebar-user-avatar">${escapeHtml(initials)}</span>

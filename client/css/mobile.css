@@ -54,7 +54,7 @@
     }
 
     .sidebar .rm-sidebar-ad {
-        margin: 16px 4px 10px !important;
+        margin: 32px 4px 12px !important;
         border-radius: 12px !important;
         max-height: none !important;
         flex-shrink: 0 !important;
